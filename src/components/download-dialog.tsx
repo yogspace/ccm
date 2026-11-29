@@ -154,7 +154,9 @@ const DownloadDialog = ({ ref, open, ready, onDownload, onClose }: Props) => {
           </Button>
         </div>
         {/* Said before printing, not found after: the maker's mark. */}
-        <p className="-mt-1 text-small text-muted">{t("export.signatureNote")}</p>
+        <p className="-mt-1 text-small text-muted">
+          {t("export.signatureNote")}
+        </p>
         {/* Beside the sun, which sticks out at the corner – level with its
             middle, clear of the lines above it. */}
         <p className="mt-6 -mb-2 pl-20 text-small text-muted max-sm:mt-2 max-sm:pl-16">
