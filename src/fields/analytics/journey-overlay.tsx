@@ -8,7 +8,7 @@ import {
 } from "react";
 import { LOCALE, TRACKING } from "../../stats/config";
 import type { Journey } from "../../stats/journeys";
-import { duration, INK, LINE, MUTED, TEXT } from "./parts";
+import { Badge, duration, INK, LINE, MUTED, TEXT } from "./parts";
 
 /**
  * The overlays of the analytics global: a native dialog – Escape and the
@@ -141,10 +141,15 @@ const clock = (t: number) =>
     minute: "2-digit",
   });
 
+/** Logged in on some of its pages only – logged in or out on the way. */
+const partlyLoggedIn = (journey: Journey) =>
+  journey.loggedIn > 0 && journey.loggedIn < journey.steps.length;
+
 /**
  * One visit, page by page: numbered steps joined by a line, the page's name
  * (its path below) and the time it was opened on the right. With
  * `TRACKING.timing` also how long it was visible and when it was left.
+ * Logged in on some pages only, those pages say so.
  */
 export const VisitTimeline = ({ journey }: { journey: Journey }) => (
   <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -211,8 +216,23 @@ export const VisitTimeline = ({ journey }: { journey: Journey }) => (
               paddingTop: 2,
             }}
           >
-            <strong style={{ color: INK, fontSize: 14, fontWeight: 600 }}>
+            <strong
+              style={{
+                alignItems: "center",
+                color: INK,
+                display: "flex",
+                flexWrap: "wrap",
+                fontSize: 14,
+                fontWeight: 600,
+                gap: 8,
+              }}
+            >
               {step.label}
+              {step.account && partlyLoggedIn(journey) && (
+                <Badge account title="Opened while logged in to the account">
+                  logged in
+                </Badge>
+              )}
             </strong>
             {step.label !== step.path && (
               <span style={{ color: MUTED, fontSize: 12 }}>{step.path}</span>

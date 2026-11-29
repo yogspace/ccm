@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { pageParts, partLabel } from "../../stats/page-names";
-import { fmt, INK, LINE, MUTED, TEXT } from "./parts";
+import { Badge, fmt, INK, LINE, MUTED, TEXT } from "./parts";
 
 /**
  * The analytics global's charts – plain SVG, colored only through the
@@ -859,6 +859,8 @@ export type BarEntry = {
   title?: string;
   /** What `onPick` gets back – e.g. the country code behind “Germany”. */
   key?: string;
+  /** A small mark after the name (parts.tsx `Badge`, dashed). */
+  tag?: string;
 };
 
 const ARROWS = { up: "▲", down: "▼", same: "=" } as const;
@@ -959,6 +961,7 @@ export const BarList = ({
                   >
                     {entry.name}
                   </span>
+                  {entry.tag && <Badge>{entry.tag}</Badge>}
                   {change && (
                     <span
                       style={{

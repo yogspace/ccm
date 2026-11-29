@@ -45,6 +45,43 @@ export const Note = ({ children }: PropsWithChildren) => (
 
 export const Loading = () => <Note>Loading …</Note>;
 
+/**
+ * A small mark beside a name – `account` edged in the accounts' color
+ * (custom.scss `--viz-account`), else in the line color. The text stays in
+ * the theme's ink: the color is the edge, the word says it.
+ */
+export const Badge = ({
+  children,
+  title,
+  account = false,
+}: PropsWithChildren<{ title?: string; account?: boolean }>) => (
+  <span
+    style={{
+      background: "none",
+      border: account
+        ? "1px solid var(--viz-account)"
+        : "1px solid var(--theme-elevation-250)",
+      borderRadius: 999,
+      color: account ? INK : TEXT,
+      display: "inline-block",
+      flexShrink: 0,
+      fontSize: 10,
+      fontWeight: 600,
+      letterSpacing: "0.02em",
+      lineHeight: "14px",
+      padding: "0 6px",
+      whiteSpace: "nowrap",
+    }}
+    title={title}
+  >
+    {children}
+  </span>
+);
+
+/** “1 account”, “3 accounts”. */
+export const accountCount = (n: number) =>
+  `${fmt(n)} ${n === 1 ? "account" : "accounts"}`;
+
 // ─── Key figures ─────────────────────────────────────────────────────────────
 
 export const StatGrid = ({ children }: PropsWithChildren) => (

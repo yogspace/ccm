@@ -21,6 +21,8 @@ export type JourneyRow = {
   device?: string | null;
   os?: string | null;
   browser?: string | null;
+  /** The account logged in – its id (depth 0). */
+  account?: string | null;
   // The options in stats/config.ts – absent while switched off.
   country?: string | null;
   region?: string | null;
@@ -43,6 +45,8 @@ export type Step = {
   end: number | null;
   /** Visible seconds – null while no time came. */
   seconds: number | null;
+  /** The account it was opened logged in to – null: none. */
+  account: string | null;
 };
 
 /** One visit – or, without `visits`, one page view. */
@@ -74,6 +78,13 @@ export type Journey = {
   seconds: number;
   /** Whether any page sent its time. */
   timed: boolean;
+  /**
+   * The account logged in to – on its first page logged in; null: none.
+   * Its name is the account's label, looked up where it is shown.
+   */
+  account: string | null;
+  /** How many of its pages were opened logged in. */
+  loggedIn: number;
   steps: Step[];
   /** The steps' labels, in order. */
   pages: string[];
@@ -116,6 +127,7 @@ export const journeysOf = (
           at: at(row.createdAt),
           end: row.endedAt ? at(row.endedAt) : null,
           seconds: typeof row.seconds === "number" ? row.seconds : null,
+          account: row.account ? String(row.account) : null,
         })
       );
       return {
@@ -139,6 +151,8 @@ export const journeysOf = (
         end: Math.max(...steps.map((step) => step.end ?? step.at)),
         seconds: steps.reduce((sum, step) => sum + (step.seconds ?? 0), 0),
         timed: steps.some((step) => step.seconds !== null),
+        account: steps.find((step) => step.account)?.account ?? null,
+        loggedIn: steps.filter((step) => step.account).length,
         steps,
         pages: steps.map((step) => step.label),
       };

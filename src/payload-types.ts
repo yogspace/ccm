@@ -128,7 +128,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Visitors' accounts – no names, no email, a passphrase only (stored as a key, never readable). They keep the cookies their owners put online, each with a short link. Gone after 180 days without a visit (after 30 with nothing online) unless kept forever – or when deleted here or in the account.
+ * Visitors' accounts – no names, no email, a passphrase only (stored as a key, never readable). They keep the cookies their owners put online, each with a short link, and the coarse device profiles they were used on; page views made while logged in are linked to them. Gone after 180 days without a visit (after 30 with nothing online) unless kept forever – or when deleted here or in the account.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "accounts".
@@ -136,12 +136,28 @@ export interface User {
 export interface Account {
   id: string;
   /**
-   * Only for you, to find it again. Visitors never see it.
+   * Its name here and in Analytics – made up when it was made, change it as you like. Visitors never see it.
    */
   label?: string | null;
   key: string;
   lastSeenAt: string;
   lastLoginAt?: string | null;
+  /**
+   * When it agreed – as it was made, or at a login since – that its page views are linked to it while logged in. Empty: they stay anonymous.
+   */
+  statsConsentAt?: string | null;
+  /**
+   * Where it was made, logged into or visited: device class, system and browser with their major versions, and the day last seen – nothing finer, no IP. Many devices share a profile. The 10 seen last.
+   */
+  devices?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   jar?:
     | {
         [k: string]: unknown;
@@ -315,6 +331,7 @@ export interface PageView {
   device?: string | null;
   os?: string | null;
   browser?: string | null;
+  account?: (string | null) | Account;
   country?: string | null;
   region?: string | null;
   city?: string | null;
@@ -494,6 +511,8 @@ export interface AccountsSelect<T extends boolean = true> {
   key?: T;
   lastSeenAt?: T;
   lastLoginAt?: T;
+  statsConsentAt?: T;
+  devices?: T;
   jar?: T;
   cookies?: T;
   shortLinks?: T;
@@ -622,6 +641,7 @@ export interface PageViewsSelect<T extends boolean = true> {
   device?: T;
   os?: T;
   browser?: T;
+  account?: T;
   country?: T;
   region?: T;
   city?: T;
@@ -1361,6 +1381,34 @@ export interface Translation {
      */
     clearName?: string | null;
     /**
+     * DE: Gefällt dir dein Ausstecher? Dann freu ich mich über einen Keks.  ·  EN: Happy with your cutter? Then I'd love a cookie.
+     */
+    donate?: string | null;
+    /**
+     * DE: Herunterladen  ·  EN: Download
+     */
+    download?: string | null;
+    /**
+     * DE: Ausstecher herunterladen  ·  EN: Download your cutter
+     */
+    downloadTitle?: string | null;
+    /**
+     * DE: STL  ·  EN: STL
+     */
+    formatStl?: string | null;
+    /**
+     * DE: Nur die Form – für jeden Slicer  ·  EN: Just the shape – for any slicer
+     */
+    formatStlHint?: string | null;
+    /**
+     * DE: 3MF  ·  EN: 3MF
+     */
+    formatThreeMf?: string | null;
+    /**
+     * DE: Mit Druckeinstellungen, öffnet sich direkt in Bambu Studio  ·  EN: With print settings, opens right in Bambu Studio
+     */
+    formatThreeMfHint?: string | null;
+    /**
      * DE: MakerWorld  ·  EN: MakerWorld
      */
     makerWorld?: string | null;
@@ -1373,21 +1421,33 @@ export interface Translation {
      */
     name?: string | null;
     /**
+     * DE: Wie soll deine Kreation heißen?  ·  EN: What should your creation be called?
+     */
+    nameAsk?: string | null;
+    /**
+     * DE: z. B. Herz  ·  EN: e.g. Heart
+     */
+    nameExample?: string | null;
+    /**
      * DE: Name deiner Kreation, z. B. Herz  ·  EN: Name your creation, e.g. Heart
      */
     namePlaceholder?: string | null;
     /**
+     * DE: Empfohlen  ·  EN: Recommended
+     */
+    recommended?: string | null;
+    /**
+     * DE: Teilen  ·  EN: Share
+     */
+    share?: string | null;
+    /**
+     * DE: Als Bild mit Link oder als Grußkarte verschicken  ·  EN: Send it as a picture with its link or as a greeting card
+     */
+    shareHint?: string | null;
+    /**
      * DE: Jeder Ausstecher trägt klein „MXWR“ auf der Falz – so erkennt man, wo er herkommt.  ·  EN: Every cutter carries a small “MXWR” on its flange – so you can tell where it comes from.
      */
     signature?: string | null;
-    /**
-     * DE: STL  ·  EN: STL
-     */
-    stl?: string | null;
-    /**
-     * DE: 3MF herunterladen  ·  EN: Download 3MF
-     */
-    threeMf?: string | null;
   };
   footer?: {
     /**
@@ -1419,13 +1479,13 @@ export interface Translation {
      */
     bambu?: string | null;
     /**
+     * DE: Wir empfehlen PLA Pure, 0,2 mm Schichthöhe  ·  EN: We recommend PLA Pure, 0.2 mm layer height
+     */
+    filament?: string | null;
+    /**
      * DE: Für Teig am besten lebensmittelechtes Filament. Von Hand lauwarm spülen, nicht in die Spülmaschine: PLA verzieht sich ab etwa 55 °C, und in den Druckrillen bleiben gern Teigreste hängen.  ·  EN: For dough, food-safe filament is best. Wash by hand in lukewarm water, not in the dishwasher: PLA warps from about 55 °C, and dough likes to stick in the print lines.
      */
     foodSafe?: string | null;
-    /**
-     * DE: PLA, 0,2 mm Schichthöhe  ·  EN: PLA, 0.2 mm layer height
-     */
-    material?: string | null;
     /**
      * DE: Falz liegt auf dem Druckbett  ·  EN: Rim sits on the print bed
      */
@@ -1602,6 +1662,14 @@ export interface Translation {
      * DE: Schließen  ·  EN: Close
      */
     close?: string | null;
+    /**
+     * DE: Zuletzt bearbeitet am  ·  EN: Last edited on
+     */
+    edited?: string | null;
+    /**
+     * DE: Version {{version}}  ·  EN: Version {{version}}
+     */
+    version?: string | null;
   };
   params?: {
     /**
@@ -1628,6 +1696,10 @@ export interface Translation {
      * DE: Schneide  ·  EN: Cutting edge
      */
     edge?: string | null;
+    /**
+     * DE: Feinschliff  ·  EN: Fine-tuning
+     */
+    fineTuning?: string | null;
     /**
      * DE: Falz-Höhe  ·  EN: Rim height
      */
@@ -2035,13 +2107,23 @@ export interface TranslationsSelect<T extends boolean = true> {
     | T
     | {
         clearName?: T;
+        donate?: T;
+        download?: T;
+        downloadTitle?: T;
+        formatStl?: T;
+        formatStlHint?: T;
+        formatThreeMf?: T;
+        formatThreeMfHint?: T;
         makerWorld?: T;
         makerWorldHint?: T;
         name?: T;
+        nameAsk?: T;
+        nameExample?: T;
         namePlaceholder?: T;
+        recommended?: T;
+        share?: T;
+        shareHint?: T;
         signature?: T;
-        stl?: T;
-        threeMf?: T;
       };
   footer?:
     | T
@@ -2060,8 +2142,8 @@ export interface TranslationsSelect<T extends boolean = true> {
     | T
     | {
         bambu?: T;
+        filament?: T;
         foodSafe?: T;
-        material?: T;
         orientation?: T;
         slicer?: T;
         supports?: T;
@@ -2113,6 +2195,8 @@ export interface TranslationsSelect<T extends boolean = true> {
     | T
     | {
         close?: T;
+        edited?: T;
+        version?: T;
       };
   params?:
     | T
@@ -2123,6 +2207,7 @@ export interface TranslationsSelect<T extends boolean = true> {
         cutouts?: T;
         cutoutsHint?: T;
         edge?: T;
+        fineTuning?: T;
         flangeHeight?: T;
         flangeWidth?: T;
         mirror?: T;

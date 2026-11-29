@@ -1,13 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, type KeyboardEvent, useRef, useState } from "react";
 import { LOCALE, TRACKING } from "../../stats/config";
 import { atlasKey, countryName, languageName } from "../../stats/country-codes";
 import type { Journey } from "../../stats/journeys";
 import { countryFlag } from "../../stats/visit-name";
+import { NameChip } from "../name-chip";
+import { useAnalytics } from "./data";
 import { CountryMap } from "./geo-map";
 import { Overlay, VisitTimeline } from "./journey-overlay";
-import { duration, fmt, INK, MUTED } from "./parts";
+import { Badge, duration, fmt, INK, LINE, MUTED, TEXT } from "./parts";
 
 /**
  * The visitors (`TRACKING.visits`) as a scrollable list, newest first and
@@ -16,8 +19,13 @@ import { duration, fmt, INK, MUTED } from "./parts";
  * facts beside the country on a map) and the visitor's path page by page.
  * Arrow keys walk the list.
  *
- * A visit is one tab's random id: no person behind it can be recognised, and
- * the same person is a new visit – with a new name – after a reload.
+ * A visit is one tab's random id: no person behind it can be recognized, and
+ * the same person is a new visit – with a new name – after a reload. Logged
+ * in, it goes by its account instead: the account's label (“Brave
+ * Albatross”, or what the admin made of it) on a chip of the account color,
+ * square where visitors' are round, “Account” beside it; the visit's own
+ * name moves to the profile. Not logged in, it is an anonymous visitor –
+ * whatever device it was on.
  */
 
 const stamp = (t: number) =>
@@ -85,44 +93,66 @@ const shortPlace = (journey: Journey) =>
     ? `${countryFlag(journey.country)} ${journey.city || countryName(journey.country)}`.trim()
     : null;
 
-/** Avatars in the darker half of the ramp, picked by the name. */
-const AVATAR_STEPS = [3, 4, 5, 6] as const;
+/** Who a visit was: its account, by the label – else its made-up name. */
+type Who = { name: string; account: string | null };
 
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .map((word) => word[0])
-    .join("");
-
-export const Avatar = ({ name, size }: { name: string; size: number }) => {
-  const shade =
-    AVATAR_STEPS[
-      [...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) %
-        AVATAR_STEPS.length
-    ];
-  return (
-    <span
-      aria-hidden="true"
-      style={{
-        alignItems: "center",
-        background: `var(--viz-seq-${shade})`,
-        borderRadius: 999,
-        color: `var(--viz-seq-ink-${shade})`,
-        display: "inline-flex",
-        flexShrink: 0,
-        fontSize: size * 0.38,
-        fontWeight: 600,
-        height: size,
-        justifyContent: "center",
-        width: size,
-      }}
-    >
-      {initials(name)}
-    </span>
-  );
+const useWho = () => {
+  const names = useAnalytics().data?.accountNames;
+  return (journey: Journey): Who => {
+    const name = journey.account && names?.get(journey.account);
+    return name && journey.account
+      ? { name, account: journey.account }
+      : { name: journey.name, account: null };
+  };
 };
 
-/** Neighbouring pages in a visit's dots tell apart by their step of the ramp. */
+/** The chip of a visitor – or of its account. */
+const Chip = ({ who, size }: { who: Who; size: number }) => (
+  <NameChip account={Boolean(who.account)} name={who.name} size={size} />
+);
+
+/** Logged in on how many of its pages – in words. */
+const loggedInOn = (journey: Journey) =>
+  journey.loggedIn === journey.steps.length
+    ? journey.steps.length === 1
+      ? "logged in"
+      : "logged in on every page"
+    : `logged in on ${journey.loggedIn} of ${journey.steps.length} pages`;
+
+/** “Account” beside an account's name – the word, not the color alone. */
+const AccountMark = ({ journey, who }: { journey: Journey; who: Who }) =>
+  who.account ? (
+    <Badge
+      account
+      title={`Logged in${
+        journey.loggedIn < journey.steps.length
+          ? ` on ${journey.loggedIn} of ${journey.steps.length} pages`
+          : ""
+      } – visit “${journey.name}”`}
+    >
+      Account
+    </Badge>
+  ) : null;
+
+/** The account in the admin – from a visitor's profile. */
+const AccountLink = ({ id }: { id: string }) => (
+  <Link
+    href={`/admin/collections/accounts/${id}`}
+    style={{
+      border: `1px solid ${LINE}`,
+      borderRadius: 999,
+      color: TEXT,
+      fontSize: 12,
+      padding: "3px 12px",
+      textDecoration: "none",
+      whiteSpace: "nowrap",
+    }}
+  >
+    Open account →
+  </Link>
+);
+
+/** Neighboring pages in a visit's dots tell apart by their step of the ramp. */
 const DOT_STEPS = [4, 2, 5, 3, 6] as const;
 
 /** A visit's pages as a row of dots – the length of the path at a glance. */
@@ -149,13 +179,14 @@ const PathDots = ({ journey }: { journey: Journey }) => (
 );
 
 /** The facts that aren't in the overlay's head already – as small tiles. */
-const facts = (journey: Journey): [string, string][] =>
+const facts = (journey: Journey, who: Who): [string, string][] =>
   (
     [
       ["Language", journey.language ? languageName(journey.language) : null],
       ["Device", journey.deviceClass],
       ["System", journey.os],
       ["Browser", journey.browser],
+      ["Account", who.account ? loggedInOn(journey) : null],
       ["Came from", journey.source],
       [
         "Time on site",
@@ -169,13 +200,13 @@ const facts = (journey: Journey): [string, string][] =>
  * country's map below, on the right the path – it gets the height. Name,
  * country and time stand in the overlay's head.
  */
-const VisitorDetail = ({ journey }: { journey: Journey }) => {
+const VisitorDetail = ({ journey, who }: { journey: Journey; who: Who }) => {
   const mapKey = journey.country ? atlasKey(journey.country) : null;
   return (
     <div className="stats-viz__visitor">
       <div className="stats-viz__visitor-about">
         <dl className="stats-viz__facts">
-          {facts(journey).map(([label, value]) => (
+          {facts(journey, who).map(([label, value]) => (
             <div className="stats-viz__fact" key={label}>
               <dt>{label}</dt>
               <dd>{value}</dd>
@@ -205,17 +236,38 @@ export const VisitorOverlay = ({
 }: {
   journey: Journey;
   onClose: () => void;
-}) => (
-  <Overlay
-    icon={<Avatar name={journey.name} size={44} />}
-    maxWidth={860}
-    onClose={onClose}
-    subtitle={[place(journey), when(journey)].filter(Boolean).join(" · ")}
-    title={journey.name}
-  >
-    <VisitorDetail journey={journey} />
-  </Overlay>
-);
+}) => {
+  const who = useWho()(journey);
+  return (
+    <Overlay
+      aside={
+        who.account ? (
+          <>
+            <AccountMark journey={journey} who={who} />
+            <AccountLink id={who.account} />
+          </>
+        ) : undefined
+      }
+      icon={<Chip size={44} who={who} />}
+      maxWidth={860}
+      onClose={onClose}
+      subtitle={subtitle(journey, who)}
+      title={who.name}
+    >
+      <VisitorDetail journey={journey} who={who} />
+    </Overlay>
+  );
+};
+
+/** Below the name: the visit's own name (if it goes by its account), place, time. */
+const subtitle = (journey: Journey, who: Who, withPlace = true) =>
+  [
+    who.account ? `visit ${journey.name}` : null,
+    withPlace ? place(journey) : null,
+    when(journey),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 /** The device line below a name: class, system, browser, where from. */
 const deviceLine = (journey: Journey) =>
@@ -231,10 +283,12 @@ const deviceLine = (journey: Journey) =>
 /** A visitor opened inside another overlay: back link, head, then detail. */
 const InlineVisitor = ({
   journey,
+  who,
   back,
   onBack,
 }: {
   journey: Journey;
+  who: Who;
   back: string;
   onBack: () => void;
 }) => (
@@ -250,15 +304,29 @@ const InlineVisitor = ({
         margin: "14px 0 20px",
       }}
     >
-      <Avatar name={journey.name} size={40} />
+      <Chip size={40} who={who} />
       <span style={{ display: "grid", gap: 3 }}>
-        <span style={{ color: INK, fontSize: 17, fontWeight: 600 }}>
-          {journey.name}
+        <span
+          style={{
+            alignItems: "center",
+            color: INK,
+            display: "flex",
+            flexWrap: "wrap",
+            fontSize: 17,
+            fontWeight: 600,
+            gap: 8,
+          }}
+        >
+          {who.name}
+          <AccountMark journey={journey} who={who} />
+          {who.account && <AccountLink id={who.account} />}
         </span>
-        <span style={{ color: MUTED, fontSize: 13 }}>{when(journey)}</span>
+        <span style={{ color: MUTED, fontSize: 13 }}>
+          {subtitle(journey, who, false)}
+        </span>
       </span>
     </div>
-    <VisitorDetail journey={journey} />
+    <VisitorDetail journey={journey} who={who} />
   </div>
 );
 
@@ -278,6 +346,7 @@ export const VisitBrowser = ({
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  const whoOf = useWho();
   const index = Math.max(
     0,
     journeys.findIndex((journey) => journey.key === focusKey)
@@ -299,6 +368,7 @@ export const VisitBrowser = ({
               ?.focus()
           );
         }}
+        who={whoOf(opened)}
       />
     );
   }
@@ -374,19 +444,29 @@ export const VisitBrowser = ({
                 <span className="stats-viz__visit-when">
                   {clock(journey.start)}
                 </span>
-                <Avatar name={journey.name} size={30} />
+                <Chip size={30} who={whoOf(journey)} />
                 <span className="stats-viz__visit-who">
                   <span
                     style={{
-                      color: INK,
-                      fontSize: 13,
-                      fontWeight: 600,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
+                      alignItems: "center",
+                      display: "flex",
+                      gap: 6,
+                      minWidth: 0,
                     }}
                   >
-                    {journey.name}
+                    <span
+                      style={{
+                        color: INK,
+                        fontSize: 13,
+                        fontWeight: 600,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {whoOf(journey).name}
+                    </span>
+                    <AccountMark journey={journey} who={whoOf(journey)} />
                   </span>
                   <span
                     style={{

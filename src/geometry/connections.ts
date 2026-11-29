@@ -180,7 +180,9 @@ const angleBetween = (a: number, b: number) => {
  *
  * 1. Flanges of neighbouring holes that come closer than `join` are linked
  *    flat – the closest pairs first, only as many as it takes to hold them
- *    together. Holes linked like this form a group, held as one piece.
+ *    together; so are pieces of embossing (a word's letters). Linked like
+ *    this, they form a group, held as one piece – a piece of embossing held
+ *    at one spot only gets one more support of its own (2b.).
  * 2. Then the groups are held one by one, the one closest to what is held
  *    already first (like a minimum spanning tree), each by the cheapest set
  *    of supports – to the wall or to groups held already – spread around it:
@@ -223,10 +225,16 @@ const planInside = (
   if (!overOpening) {
     for (const [i, child] of children.entries()) {
       for (const other of [parent, ...children.slice(i + 1)]) {
-        // Embossing has no flange to come close: near other embossing or a
-        // hole it is still a piece of its own, held by its own supports
-        // (2.) – one link to a neighbour would leave a nose dangling.
-        if (other !== parent && (child.relief || other.relief)) continue;
+        // Embossing near embossing (a word's letters) is linked like holes'
+        // flanges: one group, held as one piece – not each letter by its own
+        // two supports, a thicket of links. Near a hole it is still a piece
+        // of its own (2.): it has no flange to come close.
+        if (
+          other !== parent &&
+          Boolean(child.relief) !== Boolean(other.relief)
+        ) {
+          continue;
+        }
         const within = options.join + reach(child) + reach(other);
         const found = contactsBetween(child, other, within, rings);
         (other === parent ? wallward : close).push(...found);
@@ -502,6 +510,32 @@ const planInside = (
       choose(connection);
     }
     anchored.add(group);
+  }
+
+  // 2b. Embossing linked to its neighbours: a piece held at one spot only –
+  //     a word's first or last letter – would dangle from it. One more
+  //     support of its own, the cheapest, unless it is tiny.
+  const holdsAt = (island: Island) =>
+    [...links, ...chosen].filter(
+      ({ start, end }) => start === island || end === island
+    ).length;
+  for (const group of groups) {
+    if (group.members.length < 2) continue;
+    for (const member of group.members) {
+      if (!member.relief || holdsAt(member) >= 2) continue;
+      const { minX, minY, maxX, maxY } = bounds(member.ring);
+      if (Math.max(maxX - minX, maxY - minY) <= SMALL_GROUP) continue;
+      const pick = (candidates.get(group) ?? [])
+        .filter(({ start }) => start === member)
+        .map((candidate) => ({
+          candidate,
+          score:
+            candidate.cost +
+            (crowded(candidate, group.attached) ? CROWDED_COST : 0),
+        }))
+        .sort((a, b) => a.score - b.score)[0];
+      if (pick && pick.score < CROWDED_COST) choose(pick.candidate);
+    }
   }
 
   // 3. Embossing held at the wall: wherever it reaches farther than REACH

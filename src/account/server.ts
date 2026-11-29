@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getPayload, type Payload } from "payload";
 import { currentForm } from "../link-keys";
 import type { Account } from "../payload-types";
+import { deviceOf, withDevice } from "./devices";
 import {
   keyOf,
   newCode,
@@ -11,6 +12,7 @@ import {
   normalizePassphrase,
   secret,
 } from "./keys";
+import { freshLabel } from "./labels";
 import {
   type AccountData,
   DAY_MS,
@@ -28,7 +30,10 @@ export { keyOf, newCode, newPassphrase, normalizePassphrase };
  * once it is noted. The database keeps only its key: scrypt,
  * peppered with the server's secret – from the database alone no passphrase
  * can be guessed back. A login is a signed cookie (httpOnly) with the
- * account's id and when it runs out.
+ * account's id and when it runs out. Besides, an account notes the coarse
+ * device profiles it is used on (devices.ts) – never more of a device – and
+ * carries the admin's label for it (labels.ts), which the site never gets:
+ * what the browser receives is `accountData` alone.
  */
 
 export const getAccountsPayload = () => getPayload({ config: configPromise });
@@ -93,6 +98,13 @@ const sessionOf = (request: NextRequest) => {
   return Number(until) > Date.now() ? id : null;
 };
 
+/**
+ * The logged-in account's id as far as the cookie says – signed by us and
+ * not run out, no database asked. A page view is linked to it only if the
+ * account agreed (track/route.ts looks that up).
+ */
+export const loggedInAccount = (request: NextRequest) => sessionOf(request);
+
 /** Logged in (again): the cookie for another SESSION_DAYS. */
 export const signIn = (response: NextResponse, id: string) => {
   const until = Date.now() + SESSION_DAYS * DAY_MS;
@@ -112,8 +124,18 @@ export const signOut = (response: NextResponse) => {
 };
 
 /**
+ * The account's devices with the one a request came from – its user agent
+ * read for the coarse profile, then dropped. Null if that profile was seen
+ * today already (nothing to write).
+ */
+export const devicesSeen = (stored: unknown, request: Request) =>
+  withDevice(stored, deviceOf(request.headers.get("user-agent") ?? ""));
+
+/**
  * The logged-in account – null without a login, or if it is gone. A visit
- * counts: it is seen now (at most once an hour written).
+ * counts: it is seen now (at most once an hour written), and so is its
+ * device (at most once a day per profile). One from before labels gets its
+ * made-up one now (labels.ts) – one the admin set stays.
  */
 export const currentAccount = async (
   request: NextRequest,
@@ -128,11 +150,21 @@ export const currentAccount = async (
       depth: 0,
       overrideAccess: true,
     });
-    if (Date.now() - new Date(account.lastSeenAt).getTime() > 60 * 60 * 1000) {
+    const devices = devicesSeen(account.devices, request);
+    const label = account.label?.trim() ? null : await freshLabel(payload);
+    if (
+      devices ||
+      label ||
+      Date.now() - new Date(account.lastSeenAt).getTime() > 60 * 60 * 1000
+    ) {
       return await payload.update({
         collection: "accounts",
         id,
-        data: { lastSeenAt: new Date().toISOString() },
+        data: {
+          lastSeenAt: new Date().toISOString(),
+          ...(devices ? { devices } : {}),
+          ...(label ? { label } : {}),
+        },
         depth: 0,
         overrideAccess: true,
       });

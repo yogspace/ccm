@@ -46,7 +46,8 @@ type Props = {
 /**
  * A real 3D cookie as an icon: a kind of cookie, a Lucide icon as a cookie or
  * a creation baked as a cookie. Looks at the mouse when it is near, turns on
- * hover over the surrounding button and gives way briefly on click.
+ * hover over the surrounding button (link, summary) and gives way briefly on
+ * click.
  */
 const CookieIcon = ({
   size,
@@ -130,8 +131,9 @@ const CookieIcon = ({
       onHandleRef.current?.(handle.current);
     });
 
-    // The cookie reacts to its button: hover turns it, a click presses it.
-    const button = interactive ? canvas.closest("button, a") : null;
+    // The cookie reacts to its button (or link, or a section's summary):
+    // hover turns it, a click presses it.
+    const button = interactive ? canvas.closest("button, a, summary") : null;
     const flip = () => handle.current?.flip();
     const press = () => handle.current?.press();
     button?.addEventListener("pointerenter", flip);

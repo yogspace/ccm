@@ -217,6 +217,27 @@ describe("embossing", () => {
     }
   });
 
+  it("holds a word as one piece – each letter at two spots at least", () => {
+    // Seven letters in a row, none touching a wall: linked to each other
+    // where they come close, the word held by a few supports – not each
+    // letter by two of its own. The first and last get one more.
+    const { rings, emboss: letters, params } = fixture("word");
+    const { cutter } = solid(rings, params, letters);
+    cutter.manifold.delete();
+    const held = new Map<unknown, number>();
+    for (const { start, end } of cutter.connections) {
+      for (const island of [start, end]) {
+        if (island.relief) held.set(island, (held.get(island) ?? 0) + 1);
+      }
+    }
+    expect(held.size).toBe(7);
+    for (const count of held.values()) expect(count).toBeGreaterThanOrEqual(2);
+    const toWall = cutter.connections.filter(
+      ({ start, end }) => !(start.relief && end.relief)
+    );
+    expect(toWall.length).toBeLessThan(7);
+  });
+
   it("counts reaching a wall as held there – links only away from it", () => {
     // A bar across the whole round cookie: one piece with the wall at both
     // ends. Its links (it is long) stay away from those ends.

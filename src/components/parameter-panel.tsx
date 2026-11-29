@@ -1,5 +1,6 @@
-import { Check, RotateCcw } from "lucide-react";
-import { memo, type ReactNode } from "react";
+import { Check, ChevronDown, RotateCcw } from "lucide-react";
+import { useMotionValueEvent, useReducedMotion, useSpring } from "motion/react";
+import { memo, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
 import { cn } from "../cn";
@@ -119,14 +120,42 @@ const Toggle = ({
 };
 
 /**
- * Dimension sliders below the 3D view: the checkbox for cutting out
- * inner shapes with the bridge width next to it, the sliders – the
- * embossing's height last – and reset at the very bottom. What does nothing
- * right now (bridges without cut-outs, embossing without pink) stays, faded.
+ * The section's chevron as a cookie: pointing down while it is closed, up
+ * while open – rolled over in its plane with a spring (at once if motion
+ * is reduced), so its light stays where it is.
+ */
+const Chevron = ({ open }: { open: boolean }) => {
+  const still = useReducedMotion();
+  const turn = useSpring(0, { stiffness: 260, damping: 18 });
+  const [roll, setRoll] = useState(0);
+  useMotionValueEvent(turn, "change", setRoll);
+  useEffect(() => {
+    if (still) turn.jump(open ? 180 : 0);
+    else turn.set(open ? 180 : 0);
+  }, [open, still, turn]);
+
+  return (
+    <CookieIcon
+      className={cookieInButton}
+      icing="#2a44ff"
+      icon={ChevronDown}
+      roll={roll}
+      size={44}
+    />
+  );
+};
+
+/**
+ * Dimension sliders below the 3D view, folded away as “Fine-tuning”: the
+ * checkbox for cutting out inner shapes with the bridge width next to it,
+ * the sliders – the embossing's height last – and reset at the very bottom.
+ * What does nothing right now (bridges without cut-outs, embossing without
+ * pink) stays, faded.
  */
 const ParameterPanel = () => {
   const { t, i18n } = useTranslation();
   const { params, unit, emboss } = useSnapshot(store);
+  const [open, setOpen] = useState(false);
   const changed = (Object.keys(defaultParams) as (keyof CutterParams)[]).some(
     (key) => params[key] !== defaultParams[key]
   );
@@ -165,78 +194,96 @@ const ParameterPanel = () => {
   const grid =
     "grid grid-cols-2 gap-x-10 gap-y-4 @max-sm:grid-cols-1 @min-[50rem]:grid-cols-4";
 
+  // Folded away by default: its summary a line across the card, the
+  // chevron turning as it opens; opened, the controls rise in.
   return (
-    <div className="flex flex-col gap-4 @container">
-      <div className={grid}>
-        {/* Shapes inside shapes become holes – or, as before, only the
+    <details
+      className="group/fine"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg text-body font-bold text-ink select-none after:ml-2.5 after:h-px after:flex-1 after:bg-border [&::-webkit-details-marker]:hidden">
+        <Chevron open={open} />
+        {t("params.fineTuning")}
+        {/* Closed, it still tells that something differs from the defaults
+          – a shared link with other sizes, say. */}
+        {changed && (
+          <span className="ml-1 rounded-full bg-accent px-2 py-px text-tiny font-bold text-on-accent">
+            {t("params.adjusted")}
+          </span>
+        )}
+      </summary>
+      <div className="mt-5 flex flex-col gap-4 @container group-open/fine:animate-[rise_0.45s_var(--ease-soft)_both]">
+        <div className={grid}>
+          {/* Shapes inside shapes become holes – or, as before, only the
             outside counts. Built like a slider (an empty label line, then
             the checkbox where the track is), so it lines up with the bridge
             width's slider beside it. */}
-        <div className="flex flex-col gap-2 text-body">
-          <span
-            aria-hidden
-            className="flex items-baseline justify-between gap-2"
-          >
-            &nbsp;
-          </span>
-          {/* Like the slider, no height of its own – centred on the line
+          <div className="flex flex-col gap-2 text-body">
+            <span
+              aria-hidden
+              className="flex items-baseline justify-between gap-2"
+            >
+              &nbsp;
+            </span>
+            {/* Like the slider, no height of its own – centred on the line
               where the track runs. */}
-          <Toggle
-            className="h-0"
-            hint={t("params.cutoutsHint")}
-            label={t("params.cutouts")}
-            name="cutouts"
-          />
+            <Toggle
+              className="h-0"
+              hint={t("params.cutoutsHint")}
+              label={t("params.cutouts")}
+              name="cutouts"
+            />
+          </div>
+          <Idle hint={t("params.bridgeIdle")} idle={!cutouts}>
+            {slider(bridgeField)}
+          </Idle>
         </div>
-        <Idle hint={t("params.bridgeIdle")} idle={!cutouts}>
-          {slider(bridgeField)}
-        </Idle>
-      </div>
-      <div className={grid}>
-        {fields.map((field) =>
-          // The flange carries the maker's mark: never narrower than it
-          // needs – the slider starts there and shows what is built.
-          field.key === "flangeWidth"
-            ? slider(
-                { ...field, min: params.wall + SIGNATURE_BAND },
-                flangeOf(params)
-              )
-            : slider(field)
-        )}
-        {/* Last: the embossing's height – as high as the walls at most, the
-            slider ends at the blade height and shows what is built. */}
-        <Idle hint={t("params.reliefIdle")} idle={emboss.length === 0}>
-          {slider(
-            { ...reliefField, max: params.bladeHeight },
-            Math.min(params.relief, params.bladeHeight)
+        <div className={grid}>
+          {fields.map((field) =>
+            // The flange carries the maker's mark: never narrower than it
+            // needs – the slider starts there and shows what is built.
+            field.key === "flangeWidth"
+              ? slider(
+                  { ...field, min: params.wall + SIGNATURE_BAND },
+                  flangeOf(params)
+                )
+              : slider(field)
           )}
-        </Idle>
-      </div>
-      {/* At the bottom: mirroring (the cutter is used upside down – mirrored,
+          {/* Last: the embossing's height – as high as the walls at most, the
+            slider ends at the blade height and shows what is built. */}
+          <Idle hint={t("params.reliefIdle")} idle={emboss.length === 0}>
+            {slider(
+              { ...reliefField, max: params.bladeHeight },
+              Math.min(params.relief, params.bladeHeight)
+            )}
+          </Idle>
+        </div>
+        {/* At the bottom: mirroring (the cutter is used upside down – mirrored,
           text on the cookie reads right) and reset. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <Toggle
-          hint={t("params.mirrorHint")}
-          label={t("params.mirror")}
-          name="mirror"
-        />
-        <Button
-          disabled={!changed}
-          kind="ghost"
-          onClick={resetParams}
-          type="button"
-        >
-          <CookieIcon
-            className={cookieInButton}
-            icing="#ff5fa8"
-            icon={RotateCcw}
-            roll={-14}
-            size={44}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <Toggle
+            hint={t("params.mirrorHint")}
+            label={t("params.mirror")}
+            name="mirror"
           />
-          {t("params.reset")}
-        </Button>
+          <Button
+            disabled={!changed}
+            kind="ghost"
+            onClick={resetParams}
+            type="button"
+          >
+            <CookieIcon
+              className={cookieInButton}
+              icing="#ff5fa8"
+              icon={RotateCcw}
+              roll={-14}
+              size={44}
+            />
+            {t("params.reset")}
+          </Button>
+        </div>
       </div>
-    </div>
+    </details>
   );
 };
 

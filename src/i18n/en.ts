@@ -77,22 +77,32 @@ export const en: typeof de = {
     cutoutsHint:
       "A shape inside another becomes a hole, held by bridges at the rim.",
     reset: "Reset",
+    fineTuning: "Fine-tuning",
+    adjusted: "adjusted",
   },
   export: {
     name: "Name of your creation",
-    clearName: "Clear the name",
-    namePlaceholder: "Name your creation, e.g. Heart",
-    threeMf: "Download 3MF",
-    stl: "STL",
+    nameAsk: "What should your creation be called?",
+    nameExample: "e.g. Heart",
+    download: "Download",
+    downloadTitle: "Download your cutter",
+    recommended: "Recommended",
+    formatThreeMf: "3MF",
+    formatThreeMfHint: "With print settings, opens right in Bambu Studio",
+    formatStl: "STL",
+    formatStlHint: "Raw model",
+    donate: "Happy with your cutter? Then I'd love a cookie.",
+    share: "Share",
+    shareHint: "Send it as a picture with its link or as a greeting card",
     makerWorld: "MakerWorld",
     makerWorldHint:
       "Only for you as admin: the 3MF, pictures and the upload text for MakerWorld in one zip",
-    signature:
-      "Every cutter carries a small “MXWR” on its flange – so you can tell where it comes from.",
+    signatureNote:
+      "Every cutter carries a small “MXWR” on its flange, so you can tell where it comes from.",
   },
   hints: {
     title: "Printing tips",
-    material: "PLA, 0.2 mm layer height",
+    filament: "We recommend PLA Pure, 0.2 mm layer height",
     foodSafe:
       "For dough, food-safe filament is best. Wash by hand in lukewarm water, not in the dishwasher: PLA warps from about 55 °C, and dough likes to stick in the print lines.",
     orientation: "Rim sits on the print bed",
@@ -232,6 +242,8 @@ export const en: typeof de = {
     yourPassphrase: "Your passphrase",
     keepIt:
       "Write it down. It is the only way back into your account – if it's lost, nobody can restore it.",
+    statsConsent:
+      "With an account you agree that I link your page views to it while you're logged in, so I can see how the site is used. Logging out ends it, deleting your account removes the link.",
     copy: "Copy",
     copied: "Copied",
     noted: "Noted – continue",
@@ -266,6 +278,8 @@ export const en: typeof de = {
   },
   legal: {
     close: "Close",
+    version: "Version {{version}}",
+    edited: "Last edited on",
   },
   contact: {
     title: "Contact",

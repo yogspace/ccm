@@ -77,22 +77,33 @@ export const de = {
     cutoutsHint:
       "Eine Form innerhalb einer anderen wird zum Loch, verbunden über Stege an der Falz.",
     reset: "Zurücksetzen",
+    fineTuning: "Feinschliff",
+    adjusted: "angepasst",
   },
   export: {
     name: "Name deiner Kreation",
-    clearName: "Namen löschen",
-    namePlaceholder: "Name deiner Kreation, z. B. Herz",
-    threeMf: "3MF herunterladen",
-    stl: "STL",
+    nameAsk: "Wie soll deine Kreation heißen?",
+    nameExample: "z. B. Herz",
+    download: "Herunterladen",
+    downloadTitle: "Ausstecher herunterladen",
+    recommended: "Empfohlen",
+    formatThreeMf: "3MF",
+    formatThreeMfHint:
+      "Mit Druckeinstellungen, öffnet sich direkt in Bambu Studio",
+    formatStl: "STL",
+    formatStlHint: "Rohmodell",
+    donate: "Gefällt dir dein Ausstecher? Dann freu ich mich über einen Keks.",
+    share: "Teilen",
+    shareHint: "Als Bild mit Link oder als Grußkarte verschicken",
     makerWorld: "MakerWorld",
     makerWorldHint:
       "Nur für dich als Admin: 3MF, Bilder und Upload-Text für MakerWorld als ZIP",
-    signature:
-      "Jeder Ausstecher trägt klein „MXWR“ auf der Falz – so erkennt man, wo er herkommt.",
+    signatureNote:
+      "Jeder Ausstecher trägt klein „MXWR“ auf der Falz. So erkennt man, wo er herkommt.",
   },
   hints: {
     title: "Druckhinweise",
-    material: "PLA, 0,2 mm Schichthöhe",
+    filament: "Wir empfehlen PLA Pure, 0,2 mm Schichthöhe",
     foodSafe:
       "Für Teig am besten lebensmittelechtes Filament. Von Hand lauwarm spülen, nicht in die Spülmaschine: PLA verzieht sich ab etwa 55 °C, und in den Druckrillen bleiben gern Teigreste hängen.",
     orientation: "Falz liegt auf dem Druckbett",
@@ -233,6 +244,8 @@ export const de = {
     yourPassphrase: "Deine Passphrase",
     keepIt:
       "Schreib sie dir auf. Sie ist der einzige Weg zurück in dein Konto – geht sie verloren, kann sie niemand wiederherstellen.",
+    statsConsent:
+      "Mit deinem Konto bist du einverstanden, dass ich deine Seitenaufrufe damit verknüpfe, solange du eingeloggt bist. So sehe ich, wie die Seite genutzt wird. Abmelden beendet das, Konto löschen hebt die Verknüpfung auf.",
     copy: "Kopieren",
     copied: "Kopiert",
     noted: "Notiert – weiter",
@@ -268,6 +281,8 @@ export const de = {
   },
   legal: {
     close: "Schließen",
+    version: "Version {{version}}",
+    edited: "Zuletzt bearbeitet am",
   },
   contact: {
     title: "Kontakt",

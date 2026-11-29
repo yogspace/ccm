@@ -1,3 +1,7 @@
+import { AccountLabelCell as AccountLabelCell_60a8a8da643bd1e1d41efd19e0dbca52 } from '@/fields/account-name'
+import { AccountLabelChip as AccountLabelChip_60a8a8da643bd1e1d41efd19e0dbca52 } from '@/fields/account-name'
+import { AccountDevicesCell as AccountDevicesCell_79db8ed2eb47b59798a2c5ad98f50ae9 } from '@/fields/account-devices'
+import { AccountDevicesField as AccountDevicesField_79db8ed2eb47b59798a2c5ad98f50ae9 } from '@/fields/account-devices'
 import { AccountEndCell as AccountEndCell_c0aabdee28504ea6fbd03e1b99707b33 } from '@/fields/account-end'
 import { AccountEndField as AccountEndField_c0aabdee28504ea6fbd03e1b99707b33 } from '@/fields/account-end'
 import { PassphraseField as PassphraseField_15ef3acca1e1eb9413efd8009fb9a01b } from '@/fields/passphrase-field'
@@ -49,6 +53,10 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "@/fields/account-name#AccountLabelCell": AccountLabelCell_60a8a8da643bd1e1d41efd19e0dbca52,
+  "@/fields/account-name#AccountLabelChip": AccountLabelChip_60a8a8da643bd1e1d41efd19e0dbca52,
+  "@/fields/account-devices#AccountDevicesCell": AccountDevicesCell_79db8ed2eb47b59798a2c5ad98f50ae9,
+  "@/fields/account-devices#AccountDevicesField": AccountDevicesField_79db8ed2eb47b59798a2c5ad98f50ae9,
   "@/fields/account-end#AccountEndCell": AccountEndCell_c0aabdee28504ea6fbd03e1b99707b33,
   "@/fields/account-end#AccountEndField": AccountEndField_c0aabdee28504ea6fbd03e1b99707b33,
   "@/fields/passphrase-field#PassphraseField": PassphraseField_15ef3acca1e1eb9413efd8009fb9a01b,

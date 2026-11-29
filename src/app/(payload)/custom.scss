@@ -517,6 +517,22 @@ $muted: #5c6080;
   }
 }
 
+// The accounts' own color (fields/name-chip.tsx): their name chips in
+// Analytics and under Accounts – a magenta apart from the visitors' blue and
+// the device hues (dataviz validator, all pairs, both grounds); the ink of
+// the initials on it 4.8:1 (light) and 6.6:1 (dark). The chip's shape – a
+// rounded square, visitors' are round – says it without color. Global, not
+// under .stats-viz: the Accounts list wears it too.
+:root {
+  --viz-account: #c43c86;
+  --viz-account-ink: #ffffff;
+}
+
+html[data-theme="dark"] {
+  --viz-account: #de6fb0;
+  --viz-account-ink: #0b0b0b;
+}
+
 // Analytics charts (fields/analytics/charts.tsx): the data colors, checked
 // with the dataviz validator against Payload's grounds (white, #141414).
 // Device classes in three fixed hues; magnitude in one blue ramp – turned

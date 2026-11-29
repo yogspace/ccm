@@ -1,4 +1,5 @@
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
+import { freshLabel } from "./labels";
 import { DAY_MS, EMPTY_DAYS, IDLE_DAYS } from "./rules";
 
 /**
@@ -51,4 +52,89 @@ export const pruneAccounts = async (payload: Payload, now = Date.now()) => {
   }
 
   return { idle: idle.docs.length, unused };
+};
+
+/** An account's id as a page view holds it – populated or not. */
+const idOf = (account: unknown) =>
+  account && typeof account === "object" && "id" in account
+    ? String(account.id)
+    : account
+      ? String(account)
+      : null;
+
+/**
+ * Page views of these accounts anonymous again: the views stay (pruned
+ * after RETENTION_DAYS like all), only their link to the account goes.
+ * Run when an account is deleted (collections/accounts.ts), whichever way.
+ */
+export const unlinkViews = async (
+  payload: Payload,
+  ids: (string | number)[],
+  req?: PayloadRequest
+) => {
+  if (ids.length === 0) return 0;
+  const { docs } = await payload.update({
+    collection: "page-views",
+    where: { account: { in: ids.map(String) } },
+    data: { account: null },
+    depth: 0,
+    overrideAccess: true,
+    ...(req ? { req } : {}),
+  });
+  return docs.length;
+};
+
+/**
+ * Links to accounts that are gone – a browser that still had the login
+ * cookie of an account deleted meanwhile counts it once more before its
+ * next visit signs it out. Daily, with the pruning.
+ */
+export const unlinkGone = async (payload: Payload) => {
+  const { docs } = await payload.find({
+    collection: "page-views",
+    where: { account: { exists: true } },
+    select: { account: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  });
+  const linked = [
+    ...new Set(docs.map((view) => idOf(view.account)).filter(Boolean)),
+  ] as string[];
+  if (linked.length === 0) return 0;
+  const { docs: present } = await payload.find({
+    collection: "accounts",
+    where: { id: { in: linked } },
+    select: { lastSeenAt: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  });
+  const known = new Set(present.map((account) => String(account.id)));
+  return unlinkViews(
+    payload,
+    linked.filter((id) => !known.has(id))
+  );
+};
+
+/** Accounts without a label – from before labels were made – get one. */
+export const labelUnlabeled = async (payload: Payload) => {
+  const { docs } = await payload.find({
+    collection: "accounts",
+    select: { label: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  });
+  const unlabeled = docs.filter((account) => !account.label?.trim());
+  for (const account of unlabeled) {
+    await payload.update({
+      collection: "accounts",
+      id: account.id,
+      data: { label: await freshLabel(payload) },
+      depth: 0,
+      overrideAccess: true,
+    });
+  }
+  return unlabeled.length;
 };

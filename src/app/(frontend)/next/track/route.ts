@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import type { Payload } from "payload";
+import { loggedInAccount } from "@/account/server";
 import { TRACKING } from "@/stats/config";
 import { cleanId, cleanPath, counting } from "@/stats/count";
 import {
@@ -16,7 +18,10 @@ import { clientIp, rateLimit } from "@/stats/rate-limit";
  * page, source group, device class, system, browser – no IP, no cookie (see
  * collections/page-views.ts), plus what stats/config.ts switches on.
  * Country, region and city come from the IP (stats/location.ts), which is
- * only looked up and then dropped.
+ * only looked up and then dropped. Sent with an account's login cookie, the
+ * view is linked to that account – its id from the signed cookie – if it
+ * agreed to that when it was made or logged into (`statsConsentAt`); deleting the account
+ * unlinks its views (account/prune.ts).
  */
 export const dynamic = "force-dynamic";
 
@@ -38,7 +43,27 @@ const cleanCampaign = (value: unknown): string | null => {
     : null;
 };
 
-export const POST = async (request: Request) => {
+/**
+ * The logged-in account, if it agreed to its page views being linked – one
+ * small look-up, for logged-in visitors only. Gone meanwhile: none.
+ */
+const consentedAccount = async (payload: Payload, id: string | null) => {
+  if (!id) return null;
+  try {
+    const account = await payload.findByID({
+      collection: "accounts",
+      id,
+      depth: 0,
+      select: { statsConsentAt: true },
+      overrideAccess: true,
+    });
+    return account.statsConsentAt ? id : null;
+  } catch {
+    return null;
+  }
+};
+
+export const POST = async (request: NextRequest) => {
   const ip = clientIp(request);
   if (tooMany(ip)) return ok();
   const payload = await counting(request);
@@ -76,10 +101,13 @@ export const POST = async (request: Request) => {
     ? await locationOf(request.headers, ip)
     : null;
 
+  const account = await consentedAccount(payload, loggedInAccount(request));
   try {
     await payload.create({
       collection: "page-views",
       overrideAccess: true,
+      // Depth 0: the linked account is not fetched back either.
+      depth: 0,
       data: {
         path,
         referrer: sourceOf(
@@ -89,6 +117,8 @@ export const POST = async (request: Request) => {
         device: deviceClass(agent),
         os: osLabel(agent),
         browser: browserLabel(agent),
+        // Logged in and agreed: the account – none otherwise.
+        ...(account ? { account } : {}),
         ...(location
           ? {
               ...location,

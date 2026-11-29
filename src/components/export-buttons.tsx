@@ -1,5 +1,5 @@
-import { Download, Megaphone } from "lucide-react";
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import { Download, Megaphone, Share2 } from "lucide-react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
 import { trackEvent } from "../analytics";
@@ -13,12 +13,21 @@ import { toThreeMf } from "../export/three-mf";
 import { MAKERWORLD_GREETING } from "../greeting";
 import { SITE } from "../seo";
 import { useCardColors } from "../site-context";
-import { creationUrl, greetingLink, saveCookie, store } from "../store";
+import {
+  creationUrl,
+  greetingLink,
+  saveCookie,
+  setName,
+  store,
+} from "../store";
 import { hasEmboss } from "../url-state";
 import { useAdmin } from "../use-admin";
 import Button from "./button";
 import CookieIcon from "./cookie-icon";
+import { openDialog } from "./dialog";
+import DownloadDialog, { type Format } from "./download-dialog";
 import type { PreviewHandle } from "./preview-3d";
+import { showShare } from "./share-creation";
 import { cookieInButton } from "./styles";
 
 type Props = {
@@ -27,8 +36,9 @@ type Props = {
 };
 
 /**
- * Keeping the creation as a cookie, and downloads as STL and 3MF. Every
- * download keeps it as a cookie, too. Logged in to the CMS, a third download:
+ * The creation's ways on: kept as a cookie, downloaded – 3MF or STL, picked
+ * in a dialog that also names it – and shared, in the box further down.
+ * Every download keeps it as a cookie, too. Logged in to the CMS, one more:
  * all it takes to put the cutter on MakerWorld (export/makerworld.ts).
  */
 const ExportButtons = ({ preview }: Props) => {
@@ -36,9 +46,11 @@ const ExportButtons = ({ preview }: Props) => {
   const { cutter, name, params } = useSnapshot(store);
   const { mesh, outline, icing, imprint, inlay } = cutter;
   const { size } = params;
-  const fileName = fileBase(name, size);
   const title = name.trim() || "Cookie Cutter";
   const [saved, setSaved] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const downloadButton = useRef<HTMLButtonElement>(null);
+  const downloadDialog = useRef<HTMLDialogElement>(null);
   const admin = useAdmin();
   const cardColors = useCardColors();
   // The button shows the cookie this creation bakes.
@@ -56,17 +68,34 @@ const ExportButtons = ({ preview }: Props) => {
     return () => clearTimeout(timer);
   }, [saved]);
 
-  /** Keeps the cookie and sends it flying from the button into the bar. */
-  const keep = (button: HTMLElement) => {
+  /**
+   * Keeps the cookie and sends it flying from the button into the bar –
+   * after a download from the one on the page: the dialog has closed.
+   */
+  const keep = (button: HTMLElement | null) => {
     const hash = saveCookie();
-    if (hash) launchCookie(launchSpot(button), hash);
+    if (hash && button) launchCookie(launchSpot(button), hash);
   };
 
-  const save = (button: HTMLElement, file: Blob, extension: "3mf" | "stl") => {
-    download(file, `${fileName}.${extension}`);
-    trackEvent(`download-${extension}`);
+  /**
+   * The picked format, under the name in the dialog's field – given to the
+   * creation first (emptied, it is untitled again), so the file, the 3MF's
+   * title and the cookie all carry it.
+   */
+  const downloadAs = async (format: Format, typed: string) => {
+    const { mesh } = store.cutter;
+    if (!mesh) return;
+    if (typed.trim() !== store.name.trim()) setName(typed.trim());
+    const name = store.name;
+    const file =
+      format === "stl"
+        ? toStl(mesh)
+        : await toThreeMf(mesh, name.trim() || "Cookie Cutter");
+    download(file, `${fileBase(name, store.params.size)}.${format}`);
+    trackEvent(`download-${format}`);
     if (hasEmboss(store.drawing)) trackEvent("download-embossed");
-    keep(button);
+    downloadDialog.current?.close();
+    keep(downloadButton.current);
   };
 
   /**
@@ -155,28 +184,12 @@ const ExportButtons = ({ preview }: Props) => {
         </Button>
         <Button
           disabled={!mesh}
-          onClick={(event) =>
-            mesh && save(event.currentTarget, toStl(mesh), "stl")
-          }
-          type="button"
-        >
-          <CookieIcon
-            className={cookieInButton}
-            icing="#2a44ff"
-            icon={Download}
-            roll={-14}
-            size={58}
-          />
-          {t("export.stl")}
-        </Button>
-        <Button
-          disabled={!mesh}
           kind="primary"
-          onClick={async (event) => {
-            // The event's target is gone once the file has been built.
-            const button = event.currentTarget;
-            if (mesh) save(button, await toThreeMf(mesh, title), "3mf");
+          onClick={() => {
+            setDownloading(true);
+            openDialog(downloadDialog);
           }}
+          ref={downloadButton}
           type="button"
         >
           <CookieIcon
@@ -185,13 +198,31 @@ const ExportButtons = ({ preview }: Props) => {
             roll={12}
             size={58}
           />
-          {t("export.threeMf")}
+          {t("export.download")}
+        </Button>
+        <Button
+          disabled={!mesh}
+          onClick={showShare}
+          title={t("export.shareHint")}
+          type="button"
+        >
+          <CookieIcon
+            className={cookieInButton}
+            icing="#ff5fa8"
+            icon={Share2}
+            roll={10}
+            size={58}
+          />
+          {t("export.share")}
         </Button>
       </div>
-      {/* Said before printing, not found after: the maker's mark. */}
-      <p className="-mt-2 self-end text-right text-small text-muted">
-        {t("export.signature")}
-      </p>
+      <DownloadDialog
+        onClose={() => setDownloading(false)}
+        onDownload={downloadAs}
+        open={downloading}
+        ready={!!mesh}
+        ref={downloadDialog}
+      />
     </>
   );
 };

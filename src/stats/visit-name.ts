@@ -3,6 +3,10 @@
  * “the Otter who read Firefly” instead of a hex id. Derived only from the
  * visit's random id, which lives in one tab – the same person gets a new
  * name after a reload. Nothing about the visitor goes into it.
+ *
+ * Accounts get names of the same kind (`accountName`, kept as their admin
+ * label) – but their animals are others: an account's name never equals a
+ * visit's.
  */
 
 const ADJECTIVES = [
@@ -11,7 +15,7 @@ const ADJECTIVES = [
   "Bright",
   "Calm",
   "Clever",
-  "Cosy",
+  "Cozy",
   "Curious",
   "Dapper",
   "Eager",
@@ -101,13 +105,72 @@ const hash = (text: string) => {
   return h >>> 0;
 };
 
+/** Accounts' animals – none of them a visit's, so the names never meet. */
+export const ACCOUNT_ANIMALS = [
+  "Albatross",
+  "Armadillo",
+  "Axolotl",
+  "Bear",
+  "Buffalo",
+  "Camel",
+  "Capybara",
+  "Cheetah",
+  "Chipmunk",
+  "Cougar",
+  "Deer",
+  "Donkey",
+  "Eagle",
+  "Elk",
+  "Flamingo",
+  "Gazelle",
+  "Giraffe",
+  "Goose",
+  "Hamster",
+  "Hare",
+  "Hippo",
+  "Jackal",
+  "Jaguar",
+  "Kiwi",
+  "Lark",
+  "Llama",
+  "Magpie",
+  "Meerkat",
+  "Narwhal",
+  "Orca",
+  "Parrot",
+  "Penguin",
+  "Platypus",
+  "Rabbit",
+  "Salamander",
+  "Sparrow",
+  "Swan",
+  "Tiger",
+  "Turtle",
+  "Zebra",
+] as const;
+
+/** The name a number picks from an adjective and one of the animals. */
+const nameOf = (h: number, animals: readonly string[]) =>
+  `${ADJECTIVES[h % ADJECTIVES.length]} ${
+    animals[Math.floor(h / ADJECTIVES.length) % animals.length]
+  }`;
+
 /** The same id always gives the same name. */
-export const visitName = (id: string) => {
-  const h = hash(id);
-  const adjective = ADJECTIVES[h % ADJECTIVES.length];
-  const animal = ANIMALS[Math.floor(h / ADJECTIVES.length) % ANIMALS.length];
-  return `${adjective} ${animal}`;
-};
+export const visitName = (id: string) => nameOf(hash(id), ANIMALS);
+
+/**
+ * An account's name from its id – what it shows while its label is empty.
+ * Hashed apart from visit ids (the prefix), with animals of its own.
+ */
+export const accountName = (id: string) =>
+  nameOf(hash(`account:${id}`), ACCOUNT_ANIMALS);
+
+/** A random account name – for a new label (account/labels.ts). */
+export const newAccountName = (random = Math.random) =>
+  nameOf(
+    Math.floor(random() * ADJECTIVES.length * ACCOUNT_ANIMALS.length),
+    ACCOUNT_ANIMALS
+  );
 
 /** The flag emoji of an ISO country code (“DE” → 🇩🇪) – empty if it isn't one. */
 export const countryFlag = (code: string) =>

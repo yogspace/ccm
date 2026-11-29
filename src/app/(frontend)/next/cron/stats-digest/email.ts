@@ -37,6 +37,9 @@ const C = {
   // The period before and a figure's course: quiet, beside the data.
   before: "#c9bfab",
   track: "#efe6d4",
+  // An account's mark beside its name – the admin's account color
+  // (custom.scss `--viz-account`).
+  account: "#c43c86",
 } as const;
 
 // Device classes in fixed colors – brand blue, brand orange, aqua (checked
@@ -532,8 +535,10 @@ const actionsHtml = (actions: ReportAction[]) => {
 export type RecentVisitor = {
   /** “Mo 23.11. 14:05” – in Berlin time, without commas. */
   when: string;
-  /** The made-up name (stats/visit-name.ts). */
+  /** The made-up name (stats/visit-name.ts) – or, logged in, the account's label. */
   name: string;
+  /** Logged in: `name` is the account's. */
+  account: boolean;
   /** “🇩🇪 Deutschland” – empty without a country. */
   place: string;
   /** “Desktop · macOS 15 · Safari 18 · von Google”. */
@@ -549,7 +554,7 @@ const recentVisitorsHtml = (list: RecentVisitor[], more: number) =>
       (v) => `<tr>
         <td style="padding:9px 12px 9px 0;border-top:1px solid ${C.line};vertical-align:top;white-space:nowrap;font-size:12px;font-weight:600;color:${C.ink};width:1%;">${escapeHtml(v.when)}</td>
         <td style="padding:9px 0;border-top:1px solid ${C.line};vertical-align:top;font-size:12px;line-height:17px;color:${C.text};">
-          <span style="font-weight:600;color:${C.ink};">${escapeHtml(v.name)}</span>${v.place ? ` <span style="color:${C.muted};">· ${escapeHtml(v.place)}</span>` : ""}
+          ${v.account ? `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${C.account};margin-right:6px;"></span>` : ""}<span style="font-weight:600;color:${C.ink};">${escapeHtml(v.name)}</span>${v.account ? ` <span style="color:${C.muted};">· Konto</span>` : ""}${v.place ? ` <span style="color:${C.muted};">· ${escapeHtml(v.place)}</span>` : ""}
           <div style="font-size:11px;color:${C.muted};">${escapeHtml(v.device)}</div>
           <div style="font-size:11px;color:${C.text};padding-top:3px;">${escapeHtml(v.path)}</div>
         </td>

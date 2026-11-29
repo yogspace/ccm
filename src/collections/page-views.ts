@@ -3,16 +3,21 @@ import { authenticated } from "../access/authenticated";
 import { TRACKING } from "../stats/config";
 
 /**
- * Anonymous page views – one row per view, holding ONLY coarse dimensions
- * derived from what the browser sends by itself in every request:
+ * Page views – one row per view, holding ONLY coarse dimensions derived from
+ * what the browser sends by itself in every request:
  *
  *   - path:     which page (/de, /en/card …)
  *   - referrer: a coarse source group (Google, Instagram, direct …)
  *   - device:   mobile / tablet / desktop
  *   - os:       "iOS 18", "Android 14", "macOS" …
  *   - browser:  "Safari 18", "Chrome 141" …
+ *   - account:  the account logged in, from its signed login cookie
+ *               (account/server.ts `loggedInAccount`) – absent without one,
+ *               and unset when the account goes (account/prune.ts). The
+ *               account itself has no name or email: anonymous, not linkable
+ *               to a person.
  *
- * No IP, no cookie – and nothing is read out of the device (screen size,
+ * No IP, no cookie set – and nothing is read out of the device (screen size,
  * fonts, canvas): that would be access under § 25 TDDDG, need consent and
  * turn a coarse dimension into a fingerprint. Only major versions are kept.
  *
@@ -81,6 +86,12 @@ export const PageViews: CollectionConfig = {
     { name: "device", type: "text" },
     { name: "os", type: "text" },
     { name: "browser", type: "text" },
+    {
+      name: "account",
+      type: "relationship",
+      relationTo: "accounts",
+      index: true,
+    },
     ...optional,
   ],
 };

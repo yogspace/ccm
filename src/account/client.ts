@@ -191,10 +191,14 @@ export type CreateResult = LoginResult | "renew";
  * The account, made once its passphrase is noted – "renew": the proposal
  * ran out or was taken meanwhile, a new one is needed.
  */
+/**
+ * Makes the proposed account. Its step says that page views are linked to
+ * the account while logged in – making it is the consent to that.
+ */
 export const createAccount = async (proposal: Proposal) => {
   const answer = await call("/create", {
     method: "POST",
-    body: JSON.stringify(proposal),
+    body: JSON.stringify({ ...proposal, consent: true }),
   });
   if (answer.ok) {
     loggedIn(answer.body as AccountData);
@@ -205,10 +209,11 @@ export const createAccount = async (proposal: Proposal) => {
     : result(answer);
 };
 
+/** Logs in – the form says it is the consent, like making an account. */
 export const logIn = async (passphrase: string) => {
   const answer = await call("/login", {
     method: "POST",
-    body: JSON.stringify({ passphrase }),
+    body: JSON.stringify({ passphrase, consent: true }),
   });
   if (answer.ok) {
     loggedIn(answer.body as AccountData);

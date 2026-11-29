@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { EMPTY_DAYS, endOf, IDLE_DAYS } from "../../account/rules";
-import { ChartCard, EndTimeline, type Fate, Meter, Sparkline } from "./charts";
+import {
+  BarList,
+  barTable,
+  ChartCard,
+  EndTimeline,
+  type Fate,
+  Meter,
+  Sparkline,
+} from "./charts";
 import {
   countInSlots,
   DAY_MS,
@@ -62,8 +70,9 @@ const load = async (): Promise<Totals | null> => {
 /**
  * Visitors' accounts as totals – none of them listed, nothing that tells one
  * from another: new ones and visits in the range from the sidebar, how many
- * there are, what they keep online, and when each goes (a dot per account,
- * days left only). What people do with them
+ * there are, what they keep online, on which device classes they were used
+ * (from the totals in data.ts) and when each goes (a dot per account, days
+ * left only). What people do with them
  * (logging in, putting cookies online …) is under Actions, anonymous like
  * every action.
  */
@@ -117,6 +126,11 @@ export const AnalyticsAccounts = () => {
     };
   });
   const slots = timeSlots(w);
+  // Accounts per device class – one used on two counts in both.
+  const devices = data.accountDevices;
+  const classes = [...devices.classes.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, value]) => ({ name, value }));
 
   return (
     <div className="stats-viz">
@@ -191,6 +205,25 @@ export const AnalyticsAccounts = () => {
           <Note>No accounts yet.</Note>
         ) : (
           <EndTimeline fates={fates} horizon={IDLE_DAYS} marks={[7, 30, 90]} />
+        )}
+      </ChartCard>
+      <ChartCard
+        aside={`accounts used on each · ${fmt(devices.accounts)} of ${fmt(accounts.length)} with devices noted`}
+        table={barTable(classes, "Device class")}
+        title="Device classes"
+      >
+        {classes.length === 0 ? (
+          <Note>
+            No devices noted yet – an account notes them from its next visit on.
+          </Note>
+        ) : (
+          <>
+            <BarList entries={classes} />
+            <p style={{ color: MUTED, fontSize: 12, margin: "10px 0 0" }}>
+              One used on several classes counts in each. Each account's own
+              devices are shown on it, under Accounts.
+            </p>
+          </>
         )}
       </ChartCard>
     </div>

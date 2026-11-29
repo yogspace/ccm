@@ -6,7 +6,7 @@ import { trackEvent } from "../analytics";
 import { cn } from "../cn";
 import { GREETING_LIMITS, type Greeting } from "../greeting";
 import { useCardColor } from "../site-context";
-import { creationUrl, greetingLink, store } from "../store";
+import { creationUrl, greetingLink, setName, store } from "../store";
 import { formatLength } from "../units";
 import Button from "./button";
 import CanvasView from "./canvas-view";
@@ -41,6 +41,27 @@ type Props = {
  * card – the message running around the cutter – who it is for, who it is
  * from and the message. Then the link to the card's own page.
  */
+/**
+ * The creation's name, as it stands on the card – read synchronously, or
+ * the caret jumps to the end while typing.
+ */
+const NameInput = ({ id }: { id: string }) => {
+  const { t } = useTranslation();
+  const { name } = useSnapshot(store, { sync: true });
+  return (
+    <input
+      autoComplete="off"
+      className={cn(fieldInput, "h-11")}
+      id={id}
+      maxLength={60}
+      onChange={(event) => setName(event.target.value)}
+      placeholder={t("export.nameExample")}
+      spellCheck={false}
+      value={name}
+    />
+  );
+};
+
 const CardComposer = ({ greeting, onChange, picture }: Props) => {
   const { t, i18n } = useTranslation();
   const { cutter, name, params, unit } = useSnapshot(store);
@@ -129,6 +150,11 @@ const CardComposer = ({ greeting, onChange, picture }: Props) => {
 
       <div className={shareContent}>
         <p className={shareIntro}>{t("card.intro")}</p>
+        {/* The creation's name – it stands on the card (and is asked for
+            again when downloading, download-dialog.tsx). */}
+        <Field htmlFor={`${ids}-name`} label={t("export.name")}>
+          <NameInput id={`${ids}-name`} />
+        </Field>
         <div className="grid grid-cols-[1fr_1fr] gap-3 max-xs:grid-cols-[1fr]">
           <Field htmlFor={`${ids}-to`} label={t("card.to")}>
             <input

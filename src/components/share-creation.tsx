@@ -57,6 +57,26 @@ type Painted = {
   file: Promise<File | null>;
 };
 
+/** The box's id – the editor's “Share” leads here (showShare). */
+const SHARE_ID = "share";
+
+/**
+ * Brings the box into view – smoothly, unless motion is reduced; whole
+ * where it fits, else from its top – and the focus along, so the keyboard
+ * goes on from there.
+ */
+export const showShare = () => {
+  const box = document.getElementById(SHARE_ID);
+  if (!box) return;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fits = box.offsetHeight < window.innerHeight * 0.9;
+  box.scrollIntoView({
+    behavior: still ? "auto" : "smooth",
+    block: fits ? "center" : "start",
+  });
+  box.focus({ preventScroll: true });
+};
+
 /**
  * “Share creation”: one box below the editor, only what is needed. As a
  * picture: the picture as it will be shared – built by the page, painted
@@ -171,14 +191,18 @@ const ShareCreation = ({ preview }: Props) => {
 
   // In front of the fan's lower edge (editor-app.tsx); the box only holds its
   // content, with the content's own gaps – it grows along (use-grow.ts).
+  // Named by its title, it is a region the focus can be moved to.
   return (
     <Card
-      className="relative z-10 mt-[calc(var(--fan-card)*-0.45)] block w-[min(100%,52rem)] self-center"
+      aria-labelledby={`${SHARE_ID}-title`}
+      className="relative z-10 mt-[calc(var(--fan-card)*-0.45)] block w-[min(100%,52rem)] scroll-mt-6 self-center outline-none"
+      id={SHARE_ID}
       ref={boxRef}
+      tabIndex={-1}
     >
       <div className="flex flex-col gap-4" ref={bodyRef}>
         <CardHead className="flex-wrap">
-          <CardTitle>{t("share.creation")}</CardTitle>
+          <CardTitle id={`${SHARE_ID}-title`}>{t("share.creation")}</CardTitle>
           <Segmented
             label={t("share.creation")}
             onChange={setMode}

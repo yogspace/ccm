@@ -1,18 +1,23 @@
 import type { CollectionConfig } from "payload";
 import { authenticated } from "../access/authenticated";
+import { ACCOUNT_DEVICES } from "../account/devices";
 import { keyOf, newPassphrase } from "../account/keys";
+import { unlinkViews } from "../account/prune";
 import { EMPTY_DAYS, IDLE_DAYS } from "../account/rules";
 
 /**
  * Visitors' accounts (account/server.ts) – no name, no email: a passphrase
  * only, kept as its key. They keep the cookies put online, each with a short
  * link. Made on the site, never here; the admin sees when each was made and
- * last visited and how many cookies it keeps online, finds one by its
- * passphrase (nothing kept), labels it to find it again, can keep it forever
- * (no deleting when idle) – label and keeping the only things to change
- * here – and can delete it; its short links go along. A kept one – your
- * own – can get a new passphrase here, which is then kept with it to look
- * up; no other account ever has its passphrase stored.
+ * last visited, how many cookies it keeps online and the coarse device
+ * profiles it was used on (account/devices.ts), finds one by its
+ * passphrase (nothing kept), labels it – each gets a made-up label like
+ * “Brave Albatross” (account/labels.ts), its name in Analytics too – can
+ * keep it forever (no deleting when idle) – label and keeping the only
+ * things to change here – and can delete it; its short links go along and
+ * its page views are unlinked (account/prune.ts). A kept one – your own –
+ * can get a new passphrase here, which is then kept with it to look up; no
+ * other account ever has its passphrase stored.
  */
 export const Accounts: CollectionConfig = {
   slug: "accounts",
@@ -26,13 +31,14 @@ export const Accounts: CollectionConfig = {
   },
   admin: {
     group: "Accounts",
-    // Labelled ones by their label, the others by their id.
+    // By their label – the made-up name, or what the admin made of it.
     useAsTitle: "label",
     listSearchableFields: ["label"],
     defaultColumns: [
       "label",
       "deletedIn",
       "cookies",
+      "devices",
       "lastSeenAt",
       "lastLoginAt",
       "createdAt",
@@ -41,16 +47,24 @@ export const Accounts: CollectionConfig = {
     components: {
       beforeListTable: ["@/fields/account-finder#AccountFinder"],
     },
-    description: `Visitors' accounts – no names, no email, a passphrase only (stored as a key, never readable). They keep the cookies their owners put online, each with a short link. Gone after ${IDLE_DAYS} days without a visit (after ${EMPTY_DAYS} with nothing online) unless kept forever – or when deleted here or in the account.`,
+    description: `Visitors' accounts – no names, no email, a passphrase only (stored as a key, never readable). They keep the cookies their owners put online, each with a short link, and the coarse device profiles they were used on; page views made while logged in are linked to them. Gone after ${IDLE_DAYS} days without a visit (after ${EMPTY_DAYS} with nothing online) unless kept forever – or when deleted here or in the account.`,
   },
   fields: [
     {
-      // The admin's own note on an account – never sent to the site.
+      // The admin's name for an account – made up when it is made
+      // (account/labels.ts), free to change, never sent to the site
+      // (account/server.ts `accountData`). Its chip in the account color,
+      // as in Analytics.
       name: "label",
       type: "text",
       label: "Label",
       admin: {
-        description: "Only for you, to find it again. Visitors never see it.",
+        description:
+          "Its name here and in Analytics – made up when it was made, change it as you like. Visitors never see it.",
+        components: {
+          Cell: "@/fields/account-name#AccountLabelCell",
+          afterInput: ["@/fields/account-name#AccountLabelChip"],
+        },
       },
     },
     {
@@ -84,6 +98,37 @@ export const Accounts: CollectionConfig = {
       admin: {
         readOnly: true,
         date: { pickerAppearance: "dayAndTime" },
+      },
+    },
+    {
+      // Set when made, or at a login since – both say so (account-dialog.tsx):
+      // only then are its page views linked to it (track/route.ts).
+      name: "statsConsentAt",
+      type: "date",
+      label: "Statistics consent",
+      access: { update: () => false },
+      admin: {
+        readOnly: true,
+        date: { pickerAppearance: "dayAndTime" },
+        description:
+          "When it agreed – as it was made, or at a login since – that its page views are linked to it while logged in. Empty: they stay anonymous.",
+      },
+    },
+    {
+      // The devices it is used on, as coarse as the statistics name them
+      // (account/devices.ts) – written by the site only, at most once a day
+      // per profile; shown as a small table.
+      name: "devices",
+      type: "json",
+      label: "Devices",
+      access: { update: () => false },
+      admin: {
+        readOnly: true,
+        description: `Where it was made, logged into or visited: device class, system and browser with their major versions, and the day last seen – nothing finer, no IP. Many devices share a profile. The ${ACCOUNT_DEVICES} seen last.`,
+        components: {
+          Cell: "@/fields/account-devices#AccountDevicesCell",
+          Field: "@/fields/account-devices#AccountDevicesField",
+        },
       },
     },
     {
@@ -246,6 +291,8 @@ export const Accounts: CollectionConfig = {
       },
     ],
     afterDelete: [
+      // However it goes – in the account, pruned, here: its short links
+      // with it, its page views anonymous again (kept until pruned).
       async ({ id, req }) => {
         await req.payload.delete({
           collection: "short-links",
@@ -253,6 +300,7 @@ export const Accounts: CollectionConfig = {
           overrideAccess: true,
           req,
         });
+        await unlinkViews(req.payload, [id], req);
       },
     ],
   },

@@ -3,16 +3,16 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
 import Button from "../components/button";
-import { CardHead } from "../components/card";
+import { CardHead, CardTitle } from "../components/card";
 import CookieIcon from "../components/cookie-icon";
 import { cookieInIconButton } from "../components/styles";
-import TitleField from "../components/title-field";
 import { store, toggleExpanded } from "../store";
 
 /**
- * The drawing card's head: the creation's name, written right here, and
- * enlarging the drawing area. A row of the area's grid (draw-canvas.tsx), so
- * it lines up with the area's edges like the bars below.
+ * The drawing card's head: its title and enlarging the drawing area. A row
+ * of the area's grid (draw-canvas.tsx), so it lines up with the area's edges
+ * like the bars below. The creation's name is asked for where it is needed:
+ * downloading (download-dialog.tsx) and the greeting card (card-composer.tsx).
  */
 const ShapeHead = () => {
   const { t } = useTranslation();
@@ -21,7 +21,7 @@ const ShapeHead = () => {
 
   return (
     <CardHead className="[grid-area:head]">
-      <TitleField />
+      <CardTitle>{t("steps.shape")}</CardTitle>
       {/* When narrow the drawing area is full width anyway – enlarging gains
           nothing. */}
       <Button

@@ -8,11 +8,12 @@ import {
   type JSXConvertersFunction,
   RichText,
 } from "@payloadcms/richtext-lexical/react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import ContactForm from "../components/contact-form";
 import type { LegalText } from "../content";
 import { LOCALES, type Locale } from "../seo";
 import type { Site, SiteLinks } from "../site-defaults";
+import { AppVersion, LastEdited } from "./legal-stamp";
 
 type SiteLinkFields = { link: keyof SiteLinks; label: string };
 
@@ -79,19 +80,23 @@ const LegalContent = ({ data, site, locale, updatedAt }: Props) => {
 
 /**
  * The legal text in both languages for a page – rendered here, on the
- * server; the language switch changes without a reload.
+ * server; the language switch changes without a reload. Above it the app's
+ * version, below it when it was last edited.
  */
 export const legalByLocale = (legal: LegalText, site: Site) =>
   Object.fromEntries(
     LOCALES.map((locale) => [
       locale,
-      <LegalContent
-        data={legal.content[locale]}
-        key={locale}
-        locale={locale}
-        site={site}
-        updatedAt={legal.updatedAt}
-      />,
+      <Fragment key={locale}>
+        <AppVersion />
+        <LegalContent
+          data={legal.content[locale]}
+          locale={locale}
+          site={site}
+          updatedAt={legal.updatedAt}
+        />
+        <LastEdited at={legal.updatedAt} locale={locale} />
+      </Fragment>,
     ])
   ) as Record<Locale, ReactNode>;
 

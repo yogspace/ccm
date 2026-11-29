@@ -1,4 +1,5 @@
 import type { BasePayload } from "payload";
+import { accountTitle } from "@/account/labels";
 import { ACTION_NAMES, actionLabel, HIGHLIGHTS } from "@/stats/actions";
 import { LOCALE, SITE_NAME, TIME_ZONE, TRACKING } from "@/stats/config";
 import { atlasKey, countryName, languageName } from "@/stats/country-codes";
@@ -189,11 +190,31 @@ export const buildDigest = async (
     visitorsBefore > 0 ? compare(visitorCount, visitorsBefore) : null;
 
   // The latest visitors with their path – who came, from where, which way.
+  // Logged-in ones by their account's label, as in the admin (only accounts
+  // still there).
   const known = (value: string | null) =>
     value && value !== "unknown" ? value : null;
-  const recentVisitors: RecentVisitor[] = journeys
-    .slice(0, RECENT_VISITORS)
-    .map((j) => ({
+  const recent = journeys.slice(0, RECENT_VISITORS);
+  const accountIds = [
+    ...new Set(recent.map((j) => j.account).filter(Boolean)),
+  ] as string[];
+  const accountNames = new Map(
+    accountIds.length
+      ? (
+          await payload.find({
+            collection: "accounts",
+            where: { id: { in: accountIds } },
+            select: { label: true },
+            depth: 0,
+            pagination: false,
+            overrideAccess: true,
+          })
+        ).docs.map((a) => [String(a.id), accountTitle(a.label, a.id)])
+      : []
+  );
+  const recentVisitors: RecentVisitor[] = recent.map((j) => {
+    const accountName = j.account ? accountNames.get(j.account) : undefined;
+    return {
       when: new Date(j.start)
         .toLocaleString(LOCALE, {
           timeZone: TIME_ZONE,
@@ -205,7 +226,8 @@ export const buildDigest = async (
         })
         // Without commas – in a narrow column they broke right there.
         .replace(/,/g, ""),
-      name: j.name,
+      name: accountName ?? j.name,
+      account: Boolean(accountName),
       place: j.country
         ? `${countryFlag(j.country)} ${countryName(j.country, LOCALE)}`.trim()
         : "",
@@ -224,7 +246,8 @@ export const buildDigest = async (
         .join(" · "),
       path:
         j.pages.slice(0, 6).join(" → ") + (j.pages.length > 6 ? " → …" : ""),
-    }));
+    };
+  });
 
   // ── Where they are (`TRACKING.origin`) ────────────────────────────────────
   // Only the country – the country database knows no region or city.
@@ -309,7 +332,7 @@ export const buildDigest = async (
           recentVisitors
             .map(
               (v) =>
-                `  ${v.when}  ${v.name}${v.place ? ` · ${v.place}` : ""}${v.device ? ` · ${v.device}` : ""}\n    ${v.path}`
+                `  ${v.when}  ${v.name}${v.account ? " · Konto" : ""}${v.place ? ` · ${v.place}` : ""}${v.device ? ` · ${v.device}` : ""}\n    ${v.path}`
             )
             .join("\n"),
           ...(visitorCount > recentVisitors.length

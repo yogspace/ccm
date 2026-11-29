@@ -4,6 +4,7 @@ import { TRACKING } from "../../stats/config";
 import { journeysOf } from "../../stats/journeys";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
+import { deviceName } from "../../stats/visit-matrix";
 import {
   BarList,
   barTable,
@@ -13,7 +14,7 @@ import {
   Ring,
 } from "./charts";
 import { inWindow, rangeWindow, setFocus, useAnalytics } from "./data";
-import { fmt, Loading, Note, ResetChip } from "./parts";
+import { accountCount, fmt, Loading, MUTED, Note, ResetChip } from "./parts";
 import { VisitBrowser } from "./visit-browser";
 
 /**
@@ -24,9 +25,11 @@ import { VisitBrowser } from "./visit-browser";
  *
  * The pages as a ring – a slice per page and language: the site has only
  * the editor and the card, so a grid of pages against visitors or paths
- * through the site would say less than this. With `TRACKING.visits` the
- * visitors follow as a list (made-up names from the random visit id) – a
- * click opens one.
+ * through the site would say less than this. The device profiles as a
+ * ranking with their views logged in, tagged with how many accounts were
+ * used on each (a total – it says nothing about a single view). With
+ * `TRACKING.visits` the visitors follow as a list (made-up names from the
+ * random visit id, logged-in ones by their account) – a click opens one.
  */
 export const AnalyticsVisitors = () => {
   const { data, range, focus } = useAnalytics();
@@ -58,6 +61,33 @@ export const AnalyticsVisitors = () => {
   const campaigns = tally(
     views.filter((row) => row.campaign).map((row) => row.campaign)
   ).map(([name, value]) => ({ name, value }));
+
+  // Device profiles – class, system, browser as one name, as accounts keep
+  // them too (account/devices.ts). Logged in: a view linked to an account.
+  const loggedIn = new Map<string, number>();
+  for (const row of views) {
+    if (!row.account) continue;
+    const name = deviceName(row);
+    loggedIn.set(name, (loggedIn.get(name) ?? 0) + 1);
+  }
+  const loggedInViews = [...loggedIn.values()].reduce((a, b) => a + b, 0);
+  const profiles = tally(views.map(deviceName)).map(([name, value]) => {
+    const accounts = data.accountDevices.profiles.get(name) ?? 0;
+    const signedIn = loggedIn.get(name) ?? 0;
+    const about = [
+      accounts ? `used by ${accountCount(accounts)}` : null,
+      signedIn ? `${fmt(signedIn)} views logged in` : null,
+    ].filter(Boolean);
+    return {
+      name,
+      value,
+      accounts,
+      signedIn,
+      tag: accounts ? accountCount(accounts) : undefined,
+      title: about.length ? `${name} (${about.join(", ")})` : name,
+    };
+  });
+  const signedInVisitors = journeys.filter((j) => j.account).length;
 
   return (
     <div className="stats-viz">
@@ -113,6 +143,25 @@ export const AnalyticsVisitors = () => {
           >
             <BarList entries={sources} />
           </ChartCard>
+          <ChartCard
+            aside={`${fmt(loggedInViews)} of ${fmt(views.length)} page views logged in`}
+            table={{
+              head: ["Device profile", "Page views", "Logged in", "Accounts"],
+              rows: profiles.map((p) => [
+                p.name,
+                p.value,
+                p.signedIn,
+                p.accounts,
+              ]),
+            }}
+            title="Device profiles"
+          >
+            <BarList entries={profiles} />
+            <p style={{ color: MUTED, fontSize: 12, margin: "10px 0 0" }}>
+              The tag: how many accounts were used on the profile, from the
+              accounts' own devices.
+            </p>
+          </ChartCard>
           {TRACKING.campaigns && (
             <ChartCard
               aside="source · medium · campaign"
@@ -123,7 +172,14 @@ export const AnalyticsVisitors = () => {
             </ChartCard>
           )}
           {journeys.length > 0 && (
-            <ChartCard aside="click one for the path" title="Visitors">
+            <ChartCard
+              aside={
+                signedInVisitors > 0
+                  ? `${fmt(signedInVisitors)} logged in · click one for the path`
+                  : "click one for the path"
+              }
+              title="Visitors"
+            >
               <VisitBrowser journeys={journeys} />
             </ChartCard>
           )}

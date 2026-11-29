@@ -138,6 +138,8 @@ const Welcome = ({
             {t(`account.${error}`)}
           </p>
         )}
+        {/* Logging in is the consent, too (account/client.ts). */}
+        <p className="text-small text-muted">{t("account.statsConsent")}</p>
       </form>
       <p className="text-small text-muted">{t("account.idle")}</p>
     </div>
@@ -206,6 +208,8 @@ const Fresh = ({
         {passphrase}
       </p>
       <p className="text-muted">{t("account.keepIt")}</p>
+      {/* Making the account is the consent (account/client.ts). */}
+      <p className="text-small text-muted">{t("account.statsConsent")}</p>
       {note && (
         <p aria-live="polite" className="text-small font-bold">
           {t(note === "renewed" ? "account.renewed" : `account.${note}`)}

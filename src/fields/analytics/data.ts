@@ -1,6 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { type AccountDeviceTotals, deviceTotals } from "../../account/devices";
+import { accountTitle } from "../../account/labels";
 import { LOCALE, RETENTION_DAYS } from "../../stats/config";
 
 export type ViewRow = {
@@ -11,6 +13,8 @@ export type ViewRow = {
   device?: string | null;
   os?: string | null;
   browser?: string | null;
+  /** The account logged in (its id) – only one that still exists. */
+  account?: string | null;
   // The options in stats/config.ts – absent while switched off.
   country?: string | null;
   region?: string | null;
@@ -37,6 +41,13 @@ export type AnalyticsData = {
   actions: ActionRow[];
   /** When the mail report went out last – the “Since last report” range. */
   lastDigestAt: string | null;
+  /**
+   * The device profiles accounts were used on, as totals – which profiles,
+   * how many accounts each; the accounts' own lists are not kept here.
+   */
+  accountDevices: AccountDeviceTotals;
+  /** Each account's name – its label as it is now (account/labels.ts). */
+  accountNames: Map<string, string>;
 };
 
 // Rows are pruned after RETENTION_DAYS, which also bounds what is loaded.
@@ -91,23 +102,39 @@ export const reloadAnalytics = (): Promise<void> => {
       new Date(Date.now() - DAYS * DAY_MS).toISOString()
     );
     try {
-      const [views, actions, settingsResponse] = await Promise.all([
+      const [views, actions, accounts, settingsResponse] = await Promise.all([
         docs<ViewRow>(
           `/api/page-views?depth=0&limit=0&pagination=false&where[createdAt][greater_than_equal]=${since}`
         ),
         docs<ActionRow>(
           `/api/actions?depth=0&limit=0&pagination=false&where[createdAt][greater_than_equal]=${since}`
         ),
+        // Only the accounts' labels and devices – of the devices only the
+        // totals stay.
+        docs<{ id: string; label?: string | null; devices?: unknown }>(
+          "/api/accounts?depth=0&limit=0&pagination=false&select[label]=true&select[devices]=true"
+        ),
         fetch("/api/globals/analytics", { credentials: "include" }),
       ]);
       const settings = settingsResponse.ok
         ? ((await settingsResponse.json()) as { lastDigestAt?: string | null })
         : {};
+      const accountNames = new Map(
+        accounts.map((row) => [String(row.id), accountTitle(row.label, row.id)])
+      );
       update({
         data: {
-          views,
+          // A view linked to an account that is gone meanwhile (the cron
+          // unlinks it by the next day) counts as anonymous already.
+          views: views.map((row) =>
+            row.account && !accountNames.has(String(row.account))
+              ? { ...row, account: null }
+              : row
+          ),
           actions,
           lastDigestAt: settings.lastDigestAt ?? null,
+          accountDevices: deviceTotals(accounts.map((row) => row.devices)),
+          accountNames,
         },
         failed: false,
       });

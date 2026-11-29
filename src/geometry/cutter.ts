@@ -142,6 +142,11 @@ const WALL_CONTACT = 1;
 const NEAR_WALL = 0.8;
 /** A bridge to a wall thinner than this (mm) would be a hairline – none. */
 const MIN_BRIDGE = 0.6;
+/**
+ * Radius (mm) with which the embossing's links round off where they end –
+ * they flare into it already, only the inner corners are softened.
+ */
+const ROUNDING = 1;
 /** How far (mm) a link reaches into embossing – not through a thin stroke. */
 const TUCK = 0.3;
 /**
@@ -449,6 +454,8 @@ export const buildCutter = (
     const links: CrossSection[] = [];
     /** Links holding the embossing. */
     const plain: CrossSection[] = [];
+    /** Where they end – at the embossing, at a wall. */
+    const plainEnds: Point[] = [];
     if (flangeWidth > wall) {
       for (const island of islands) {
         const area = areaOf(island);
@@ -560,6 +567,7 @@ export const buildCutter = (
         const kept = track(CrossSection.union(corners));
         return beside ? track(kept.subtract(beside)) : kept;
       };
+      plainEnds.push(from, to);
       const ends = [
         link,
         ...(start.relief ? [flare(from, start)] : []),
@@ -600,13 +608,35 @@ export const buildCutter = (
       // overlap), never into its pockets: closing there would fill them.
       const plainLinks =
         plain.length > 0 ? track(CrossSection.union(plain)) : null;
+      // Only at their ends, where they meet embossing or a wall: along a
+      // link, closing would fill all within twice the radius of it – a
+      // stroke running beside it, a wall nearby – a blob instead of a link.
+      const linkEnds =
+        plainEnds.length > 0
+          ? track(
+              CrossSection.union(
+                plainEnds.map((at) =>
+                  track(
+                    track(
+                      CrossSection.circle(bridgeWidth / 2, SEGMENTS)
+                    ).translate(at)
+                  )
+                )
+              )
+            )
+          : null;
       const roundings =
-        relief && reliefPockets && plainLinks
+        relief && reliefPockets && plainLinks && linkEnds
           ? track(
               track(
                 grow(
                   grow(
-                    gaps(track(joined.add(relief)), FILLET, plainLinks, FILLET),
+                    gaps(
+                      track(joined.add(relief)),
+                      ROUNDING,
+                      linkEnds,
+                      ROUNDING
+                    ),
                     -DUST
                   ),
                   2 * DUST
@@ -684,8 +714,17 @@ export const buildCutter = (
               ];
         });
       // Pieces that only share an edge can be joined by a crack of no width
-      // – printed, the plate would fall apart along it. Closed.
-      plate = close(track(filled.add(track(CrossSection.union(plugs)))), DUST);
+      // – printed, the plate would fall apart along it. Closed. Then points
+      // a hair off a straight line go: the outline of so many pieces has
+      // spots that are almost degenerate, and on them Manifold triangulates
+      // the plate's faces over each other – plate shown over pockets, and
+      // the union with the walls goes wrong.
+      plate = track(
+        close(
+          track(filled.add(track(CrossSection.union(plugs)))),
+          DUST
+        ).simplify(0.001)
+      );
       parts.push(track(plate.extrude(flangeHeight)));
     }
 

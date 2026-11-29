@@ -1,5 +1,6 @@
 import { type CSSProperties, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "../cn";
 import { useSiteLinks } from "../site-context";
 import CookieIcon from "./cookie-icon";
 
@@ -11,12 +12,19 @@ const SPRINKLES = Array.from({ length: 14 }, (_, i) => ({
 }));
 /**
  * Donation link as a sun cookie sticking out at a box's bottom left corner
- * (footer); the text lies on the icing and grows in with it – dark on the
- * icing in every theme. It hops now and then, to catch the eye; on hover it
- * straightens up, turns once (in 3D) and sprinkles fly. `delay` (ms) holds
- * the growing back, e.g. until a dialog has opened.
+ * (footer, download dialog); the text lies on the icing and grows in with it
+ * – dark on the icing in every theme. It hops now and then, to catch the
+ * eye; on hover it straightens up, turns once (in 3D) and sprinkles fly.
+ * `delay` (ms) holds the growing back, e.g. until a dialog has opened;
+ * `className` moves it, e.g. further out of a dialog's corner.
  */
-const DonateBadge = ({ delay = 0 }: { delay?: number }) => {
+const DonateBadge = ({
+  delay = 0,
+  className,
+}: {
+  delay?: number;
+  className?: string;
+}) => {
   const { t } = useTranslation();
   const { donate } = useSiteLinks();
   // The text grows in with the sun (directly on the element, without a re-render).
@@ -25,7 +33,10 @@ const DonateBadge = ({ delay = 0 }: { delay?: number }) => {
   return (
     <a
       aria-label={t("footer.donateLabel")}
-      className="group/donate absolute -bottom-1.5 -left-4 grid size-28 animate-[sun-hop_7s_ease-in-out_3s_infinite] place-items-center text-[#0d1033] -rotate-12 transition-[rotate,scale] duration-500 ease-spring hover:scale-112 hover:rotate-4 hover:[animation-play-state:paused] active:scale-95 max-sm:-left-1.5 max-sm:size-24 max-sm:[--cookie-scale:0.86]"
+      className={cn(
+        "group/donate absolute -bottom-1.5 -left-4 grid size-28 animate-[sun-hop_7s_ease-in-out_3s_infinite] place-items-center text-[#0d1033] -rotate-12 transition-[rotate,scale] duration-500 ease-spring hover:scale-112 hover:rotate-4 hover:[animation-play-state:paused] active:scale-95 max-sm:-left-1.5 max-sm:size-24 max-sm:[--cookie-scale:0.86]",
+        className
+      )}
       data-donate
       href={donate}
       rel="noopener"

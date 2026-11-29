@@ -2,6 +2,11 @@ import { withPayload } from "@payloadcms/next/withPayload";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The app's version as the imprint shows it: the day it was built
+  // (“2026.11.29”) – baked into the build, server and browser alike.
+  env: {
+    APP_VERSION: new Date().toISOString().slice(0, 10).replaceAll("-", "."),
+  },
   // The Docker image runs the standalone server (see Dockerfile).
   output: "standalone",
   reactStrictMode: true,

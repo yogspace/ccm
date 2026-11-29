@@ -1,13 +1,14 @@
 import configPromise from "@payload-config";
 import { NextResponse } from "next/server";
 import { getPayload } from "payload";
-import { pruneAccounts } from "@/account/prune";
+import { labelUnlabeled, pruneAccounts, unlinkGone } from "@/account/prune";
 import { denyUnlessAuthorized } from "@/stats/auth";
 
 /**
  * Accounts nobody visits any more go, with everything in them
  * (account/prune.ts) – called daily by a cron on the server
- * (scripts/setup-cron.sh).
+ * (scripts/setup-cron.sh). Besides, page views linked to an account that is
+ * gone lose the link, and accounts without a label get one.
  */
 export const dynamic = "force-dynamic";
 
@@ -19,5 +20,10 @@ export const GET = async (request: Request) => {
   });
   if (denied) return denied;
 
-  return NextResponse.json(await pruneAccounts(payload));
+  const pruned = await pruneAccounts(payload);
+  return NextResponse.json({
+    ...pruned,
+    unlinked: await unlinkGone(payload),
+    labeled: await labelUnlabeled(payload),
+  });
 };
