@@ -1,10 +1,12 @@
 import { Download, ImageDown, RotateCw, Share2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "../analytics";
 import { cn } from "../cn";
 import Button from "../components/button";
 import CookieIcon from "../components/cookie-icon";
+import { openDialog } from "../components/dialog";
+import DownloadDialog, { type Format } from "../components/download-dialog";
 import { cookieInButton } from "../components/styles";
 import { download } from "../export/download";
 import { fileBase } from "../export/file-name";
@@ -41,8 +43,9 @@ type Props = {
 /**
  * Below the card, without a box – it is about the card: the files to print
  * it and the picture of it in a row (or “Try again” if the cutter could not
- * be shaped). Phones: the 3MF across; STL, share and save side by side below
- * it, each its cookie above its word.
+ * be shaped). Downloading opens the editor's dialog – name, 3MF or STL, the
+ * printing tips. Phones: downloading across; share and save side by side
+ * below it, each its cookie above its word.
  */
 const CardActions = ({
   mesh,
@@ -56,17 +59,24 @@ const CardActions = ({
   const { t } = useTranslation();
   const picture = useCardPicture({ mesh, glaze, heading, name, sizeLabel });
   const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const downloadDialog = useRef<HTMLDialogElement>(null);
 
   if (failed && !hasShape) return null;
 
-  const save = async (format: "3mf" | "stl") => {
+  /** Under the name in the dialog's field – the file's only; the card keeps its own. */
+  const save = async (format: Format, typed: string) => {
     if (!mesh) return;
-    const file = `${fileBase(name, shared.params.size)}.${format}`;
+    const title = typed.trim();
+    const file = `${fileBase(title, shared.params.size)}.${format}`;
     download(
-      format === "3mf" ? await toThreeMf(mesh, name, glaze) : toStl(mesh),
+      format === "3mf"
+        ? await toThreeMf(mesh, title || "Cookie Cutter", glaze)
+        : toStl(mesh),
       file
     );
     trackEvent(format === "3mf" ? "card-download-3mf" : "card-download-stl");
+    downloadDialog.current?.close();
   };
 
   // The picture with the card's link, the link on its own line. Some apps
@@ -107,94 +117,91 @@ const CardActions = ({
   };
 
   return (
-    <div
-      className="row-start-5 mt-[clamp(0.2rem,1.2dvh,0.8rem)] flex animate-[greet-rise_0.9s_var(--ease-soft)_0.8s_both] flex-wrap justify-center gap-2.5 max-xs:grid max-xs:w-full max-xs:grid-cols-3 max-xs:gap-1.5 max-xs:[--cookie-scale:0.62]"
-      data-part="actions"
-    >
-      {failed ? (
-        <Button className={mainAction} onClick={onRetry} type="button">
-          <CookieIcon
-            className={cookieInButton}
-            icing="#2a44ff"
-            icon={RotateCw}
-            idle={false}
-            roll={-10}
-            size={58}
-          />
-          {t("card.retry")}
-        </Button>
-      ) : (
-        <>
-          <Button
-            className={mainAction}
-            disabled={!mesh}
-            onClick={() => save("3mf")}
-            title={t("card.printHint")}
-            type="button"
-          >
+    <>
+      <div
+        className="row-start-5 mt-[clamp(0.2rem,1.2dvh,0.8rem)] flex animate-[greet-rise_0.9s_var(--ease-soft)_0.8s_both] flex-wrap justify-center gap-2.5 max-xs:grid max-xs:w-full max-xs:grid-cols-2 max-xs:gap-1.5 max-xs:[--cookie-scale:0.62]"
+        data-part="actions"
+      >
+        {failed ? (
+          <Button className={mainAction} onClick={onRetry} type="button">
             <CookieIcon
               className={cookieInButton}
               icing="#2a44ff"
-              icon={Download}
+              icon={RotateCw}
               idle={false}
-              roll={12}
+              roll={-10}
               size={58}
             />
-            {t("card.download")}
+            {t("card.retry")}
           </Button>
-          <Button
-            className={sideAction}
-            disabled={!mesh}
-            onClick={() => save("stl")}
-            title={t("card.printHint")}
-            type="button"
-          >
-            <CookieIcon
-              className={sideCookie}
-              icon={Download}
-              idle={false}
-              roll={-14}
-              size={58}
-            />
-            {t("card.stl")}
-          </Button>
-          <Button
-            className={sideAction}
-            disabled={!picture}
-            onClick={sharePicture}
-            title={t("card.pictureHint")}
-            type="button"
-          >
-            <CookieIcon
-              className={sideCookie}
-              icing="#ff5fa8"
-              icon={Share2}
-              idle={false}
-              roll={10}
-              size={58}
-            />
-            {copied ? t("share.copied") : t("card.pictureShare")}
-          </Button>
-          <Button
-            className={sideAction}
-            disabled={!picture}
-            onClick={savePicture}
-            title={t("card.pictureHint")}
-            type="button"
-          >
-            <CookieIcon
-              className={sideCookie}
-              icing="#ffc31f"
-              icon={ImageDown}
-              idle={false}
-              roll={-8}
-              size={58}
-            />
-            {t("card.pictureSave")}
-          </Button>
-        </>
-      )}
-    </div>
+        ) : (
+          <>
+            <Button
+              className={mainAction}
+              disabled={!mesh}
+              onClick={() => {
+                setDownloading(true);
+                openDialog(downloadDialog);
+              }}
+              title={t("card.printHint")}
+              type="button"
+            >
+              <CookieIcon
+                className={cookieInButton}
+                icing="#2a44ff"
+                icon={Download}
+                idle={false}
+                roll={12}
+                size={58}
+              />
+              {t("export.download")}
+            </Button>
+            <Button
+              className={sideAction}
+              disabled={!picture}
+              onClick={sharePicture}
+              title={t("card.pictureHint")}
+              type="button"
+            >
+              <CookieIcon
+                className={sideCookie}
+                icing="#ff5fa8"
+                icon={Share2}
+                idle={false}
+                roll={10}
+                size={58}
+              />
+              {copied ? t("share.copied") : t("card.pictureShare")}
+            </Button>
+            <Button
+              className={sideAction}
+              disabled={!picture}
+              onClick={savePicture}
+              title={t("card.pictureHint")}
+              type="button"
+            >
+              <CookieIcon
+                className={sideCookie}
+                icing="#ffc31f"
+                icon={ImageDown}
+                idle={false}
+                roll={-8}
+                size={58}
+              />
+              {t("card.pictureSave")}
+            </Button>
+          </>
+        )}
+      </div>
+      <DownloadDialog
+        name={name}
+        onClose={() => setDownloading(false)}
+        onDownload={save}
+        open={downloading}
+        ready={!!mesh}
+        ref={downloadDialog}
+      />
+    </>
   );
 };
 

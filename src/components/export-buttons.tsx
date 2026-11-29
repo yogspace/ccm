@@ -1,4 +1,4 @@
-import { Download, Megaphone, Share2 } from "lucide-react";
+import { Download, Gift, Megaphone } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
@@ -27,7 +27,7 @@ import CookieIcon from "./cookie-icon";
 import { openDialog } from "./dialog";
 import DownloadDialog, { type Format } from "./download-dialog";
 import type { PreviewHandle } from "./preview-3d";
-import { showShare } from "./share-creation";
+import { showCard } from "./share-creation";
 import { cookieInButton } from "./styles";
 
 type Props = {
@@ -200,23 +200,26 @@ const ExportButtons = ({ preview }: Props) => {
           />
           {t("export.download")}
         </Button>
+        {/* Straight to the greeting card – the way of sharing few find on
+            their own; the picture is a tab away in the same box. */}
         <Button
           disabled={!mesh}
-          onClick={showShare}
-          title={t("export.shareHint")}
+          onClick={showCard}
+          title={t("export.shareCardHint")}
           type="button"
         >
           <CookieIcon
             className={cookieInButton}
             icing="#ff5fa8"
-            icon={Share2}
+            icon={Gift}
             roll={10}
             size={58}
           />
-          {t("export.share")}
+          {t("export.shareCard")}
         </Button>
       </div>
       <DownloadDialog
+        name={name}
         onClose={() => setDownloading(false)}
         onDownload={downloadAs}
         open={downloading}

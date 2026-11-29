@@ -1,14 +1,13 @@
-import { Download } from "lucide-react";
+import { Download, Info } from "lucide-react";
 import { type FormEvent, type RefObject, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSnapshot } from "valtio";
-import { store } from "../store";
 import Button from "./button";
 import CookieIcon from "./cookie-icon";
 import Dialog from "./dialog";
 import DonateBadge from "./donate-badge";
 import Field from "./field";
-import { fieldInput } from "./styles";
+import { PrintHintList } from "./print-hints";
+import { cookieInButton, fieldInput } from "./styles";
 
 export type Format = "3mf" | "stl";
 
@@ -18,6 +17,11 @@ type Props = {
   open: boolean;
   /** Can be built – false while there is no cutter. */
   ready: boolean;
+  /**
+   * The creation's name – the field starts from it: the editor's title, or
+   * the card's name on its page.
+   */
+  name: string;
   /** Picked: the file is built under the name in the field and saved. */
   onDownload: (format: Format, name: string) => Promise<void>;
   onClose: () => void;
@@ -34,9 +38,15 @@ const option =
  * maker's mark is said before printing; at the corner the sun to buy me a
  * cookie, while they are happy with their cutter.
  */
-const DownloadDialog = ({ ref, open, ready, onDownload, onClose }: Props) => {
+const DownloadDialog = ({
+  ref,
+  open,
+  ready,
+  name,
+  onDownload,
+  onClose,
+}: Props) => {
   const { t } = useTranslation();
-  const { name } = useSnapshot(store);
   const nameId = useId();
   const [draft, setDraft] = useState("");
   // Untitled when it opened: the label asks. Both are set as it opens and
@@ -76,7 +86,7 @@ const DownloadDialog = ({ ref, open, ready, onDownload, onClose }: Props) => {
       outside={
         open && (
           <DonateBadge
-            className="-bottom-6 -left-7 max-sm:-left-3"
+            className="-bottom-6 -left-7 max-sm:hidden"
             delay={450}
           />
         )
@@ -153,15 +163,43 @@ const DownloadDialog = ({ ref, open, ready, onDownload, onClose }: Props) => {
             </span>
           </Button>
         </div>
+        {/* The printing tips, as below the buttons – folded here, opened in
+            place: a popover over the dialog would cover it. */}
+        <details className="group/hints -mt-1">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg text-small text-muted transition-colors select-none hover:text-ink [&::-webkit-details-marker]:hidden">
+            <CookieIcon
+              className={cookieInButton}
+              icing="#2a44ff"
+              icon={Info}
+              roll={-12}
+              size={44}
+            />
+            {t("hints.title")}
+          </summary>
+          <div className="mt-2 text-small text-muted">
+            <PrintHintList />
+          </div>
+        </details>
         {/* Said before printing, not found after: the maker's mark. */}
         <p className="-mt-1 text-small text-muted">
           {t("export.signatureNote")}
         </p>
         {/* Beside the sun, which sticks out at the corner – level with its
             middle, clear of the lines above it. */}
-        <p className="mt-6 -mb-2 pl-20 text-small text-muted max-sm:mt-2 max-sm:pl-16">
+        <p className="mt-6 -mb-2 pl-20 text-small text-muted max-sm:hidden">
           {t("export.donate")}
         </p>
+        {/* Narrow, the dialog may scroll (the tips open) – the sun goes along
+            beside its line instead of covering the text at the corner. */}
+        <div className="relative flex min-h-24 items-center pl-26 sm:hidden">
+          {open && (
+            <DonateBadge
+              className="top-0 bottom-auto left-0 max-sm:left-0"
+              delay={450}
+            />
+          )}
+          <p className="text-small text-muted">{t("export.donate")}</p>
+        </div>
       </form>
     </Dialog>
   );

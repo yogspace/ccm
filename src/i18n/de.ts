@@ -95,8 +95,9 @@ export const de = {
     formatStl: "STL",
     formatStlHint: "Rohmodell",
     donate: "Gefällt dir dein Ausstecher? Dann freu ich mich über einen Keks.",
-    share: "Teilen",
-    shareHint: "Als Bild mit Link oder als Grußkarte verschicken",
+    shareCard: "Grußkarte",
+    shareCardHint:
+      "Mit deinen Worten rund um den Ausstecher, als Link zum Verschicken",
     makerWorld: "MakerWorld",
     makerWorldHint:
       "Nur für dich als Admin: 3MF, Bilder und Upload-Text für MakerWorld als ZIP",
@@ -168,8 +169,6 @@ export const de = {
     empty: "Auf dieser Karte ist kein Ausstecher.",
     gone: "Diesen Ausstecher gibt es nicht mehr – sein Kurzlink wurde gelöscht.",
     cutterAlt: "Ausstecher „{{name}}“",
-    download: "3MF herunterladen",
-    stl: "STL",
     printHint: "Bereit für den 3D-Drucker – Rand aufs Druckbett, ohne Stützen",
     flip: "Umdrehen",
     flipBack: "Zurückdrehen",

@@ -15,7 +15,6 @@ import GalleryFan from "./components/gallery-fan";
 import Masthead from "./components/masthead";
 import ParameterPanel from "./components/parameter-panel";
 import Preview3d, { type PreviewHandle } from "./components/preview-3d";
-import PrintHints from "./components/print-hints";
 import ShareCreation from "./components/share-creation";
 import SiteFooter from "./components/site-footer";
 import {
@@ -144,10 +143,7 @@ const App = () => {
 
           <ParameterPanel />
 
-          <div className="flex flex-col gap-4">
-            <PrintHints />
-            <ExportButtons preview={preview} />
-          </div>
+          <ExportButtons preview={preview} />
         </Card>
       </main>
 

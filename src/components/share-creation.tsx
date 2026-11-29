@@ -2,6 +2,7 @@ import { ArrowRight, Download, Gift, Share2 } from "lucide-react";
 import {
   type CSSProperties,
   type RefObject,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -77,6 +78,18 @@ export const showShare = () => {
   box.focus({ preventScroll: true });
 };
 
+/** Set by the box while it is on the page: switches it to the greeting card. */
+let toCard: (() => void) | null = null;
+
+/**
+ * The editor's “Share as a card”: the box switched to the greeting card,
+ * then brought into view – measured after the switch, the box grows along.
+ */
+export const showCard = () => {
+  toCard?.();
+  requestAnimationFrame(showShare);
+};
+
 /**
  * “Share creation”: one box below the editor, only what is needed. As a
  * picture: the picture as it will be shared – built by the page, painted
@@ -93,6 +106,12 @@ const ShareCreation = ({ preview }: Props) => {
   const pictureRef = useRef<HTMLDivElement>(null);
   const painted = useRef<Painted | null>(null);
   const [mode, setMode] = useState<Mode>("picture");
+  useEffect(() => {
+    toCard = () => setMode("card");
+    return () => {
+      toCard = null;
+    };
+  }, []);
   // Kept while switching back and forth – its color for the picture too.
   const [greeting, setGreeting] = useState<Greeting>({
     to: "",
