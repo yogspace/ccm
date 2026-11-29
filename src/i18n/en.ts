@@ -82,6 +82,8 @@ export const en: typeof de = {
   },
   export: {
     name: "Name of your creation",
+    clearName: "Clear the name",
+    namePlaceholder: "Name your creation, e.g. Heart",
     nameAsk: "What should your creation be called?",
     nameExample: "e.g. Heart",
     download: "Download",

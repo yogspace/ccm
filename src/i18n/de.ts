@@ -82,6 +82,8 @@ export const de = {
   },
   export: {
     name: "Name deiner Kreation",
+    clearName: "Namen löschen",
+    namePlaceholder: "Name deiner Kreation, z. B. Herz",
     nameAsk: "Wie soll deine Kreation heißen?",
     nameExample: "z. B. Herz",
     download: "Herunterladen",
