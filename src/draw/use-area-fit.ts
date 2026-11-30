@@ -24,7 +24,10 @@ type Refs = {
  * by the room the card would have at half the width, as the `beside`
  * variant would (index.css) – a fitted card would keep whichever it shows.
  * If the area shows the other arrangement, the card first gets that room
- * back, so it can switch.
+ * back, so it can switch. The area's size goes to the layout as well
+ * (--area-size): the cutter's view beside it is no taller, level with it.
+ * Where the width limits the area, the card is only as tall as area and
+ * bars (--shape-h) – no room left empty below them.
  */
 export const useAreaFit = (refs: Refs) => {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the refs are stable
@@ -59,6 +62,22 @@ export const useAreaFit = (refs: Refs) => {
       const fit = Math.min(room, Math.max(side + chromeW, 34 * rem));
       return `${Math.ceil(fit + padding)}px`;
     };
+    /**
+     * The drawing card's height side by side, where the width limits the
+     * area: just area and bars – the window's height would leave room below
+     * them (editor-app.tsx takes the smaller). From the width alone, as --s
+     * works it out, so a taller window still gets a larger area.
+     */
+    const cardHeight = (chromeW: number, chromeH: number) => {
+      if (!desktop.matches || layout.hasAttribute("data-expanded")) return "";
+      const rem = px(getComputedStyle(document.documentElement).fontSize);
+      const { paddingTop, paddingBottom } = getComputedStyle(card);
+      const side = Math.max(
+        12 * rem,
+        Math.min(60 * rem, px(getComputedStyle(area).width) - chromeW)
+      );
+      return `${Math.ceil(px(paddingTop) + px(paddingBottom) + chromeH + side)}px`;
+    };
     /** Sets the measured sizes; `true` if they changed. */
     const measure = () => {
       const outer = getComputedStyle(grid);
@@ -68,12 +87,20 @@ export const useAreaFit = (refs: Refs) => {
       const width = `${chromeW.toFixed(2)}px`;
       const height = `${chromeH.toFixed(2)}px`;
       const fit = cardWidth(chromeW, chromeH);
+      const side = `${px(inner.width).toFixed(2)}px`;
+      const tall = cardHeight(chromeW, chromeH);
       const changed =
         area.style.getPropertyValue("--chrome-w") !== width ||
         area.style.getPropertyValue("--chrome-h") !== height ||
-        layout.style.getPropertyValue("--shape-w") !== fit;
+        layout.style.getPropertyValue("--shape-w") !== fit ||
+        layout.style.getPropertyValue("--shape-h") !== tall;
       area.style.setProperty("--chrome-w", width);
       area.style.setProperty("--chrome-h", height);
+      // The area's size for the cutter card beside it: its view no taller,
+      // level with it (editor-app.tsx).
+      layout.style.setProperty("--area-size", side);
+      if (tall) layout.style.setProperty("--shape-h", tall);
+      else layout.style.removeProperty("--shape-h");
       if (fit) layout.style.setProperty("--shape-w", fit);
       else layout.style.removeProperty("--shape-w");
       return changed;
@@ -91,6 +118,8 @@ export const useAreaFit = (refs: Refs) => {
     return () => {
       observer.disconnect();
       layout.style.removeProperty("--shape-w");
+      layout.style.removeProperty("--shape-h");
+      layout.style.removeProperty("--area-size");
     };
   }, []);
 };

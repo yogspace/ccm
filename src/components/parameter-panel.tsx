@@ -223,7 +223,9 @@ const ParameterPanel = () => {
             </span>
           )}
         </summary>
-        <div className="mt-5 flex flex-col gap-4 @container group-open/fine:animate-[rise_0.45s_var(--ease-soft)_both]">
+        {/* Shown only while open: its room below too keeps the buttons
+            clear of the last controls. */}
+        <div className="mt-5 mb-5 flex flex-col gap-4 @container group-open/fine:animate-[rise_0.45s_var(--ease-soft)_both]">
           <div className={grid}>
             {/* Shapes inside shapes become holes – or, as before, only the
             outside counts. Built like a slider (an empty label line, then

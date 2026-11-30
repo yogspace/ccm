@@ -963,6 +963,10 @@ export interface Translation {
      */
     showPassphrase?: string | null;
     /**
+     * DE: Mit deinem Konto bist du einverstanden, dass ich deine Seitenaufrufe damit verknüpfe, solange du eingeloggt bist. So sehe ich, wie die Seite genutzt wird. Abmelden beendet das, Konto löschen hebt die Verknüpfung auf.  ·  EN: With an account you agree that I link your page views to it while you're logged in, so I can see how the site is used. Logging out ends it, deleting your account removes the link.
+     */
+    statsConsent?: string | null;
+    /**
      * DE: Dein Konto  ·  EN: Your account
      */
     title?: string | null;
@@ -1012,10 +1016,6 @@ export interface Translation {
      * DE: Ausstecher „{{name}}“  ·  EN: Cookie cutter “{{name}}”
      */
     cutterAlt?: string | null;
-    /**
-     * DE: 3MF herunterladen  ·  EN: Download 3MF
-     */
-    download?: string | null;
     /**
      * DE: Iss mich  ·  EN: Eat me
      */
@@ -1109,10 +1109,6 @@ export interface Translation {
      */
     printHint?: string | null;
     /**
-     * DE: Deine Karte ist fertig – schick einfach den Link.  ·  EN: Your card is ready – just send the link.
-     */
-    ready?: string | null;
-    /**
      * DE: Nochmal versuchen  ·  EN: Try again
      */
     retry?: string | null;
@@ -1128,10 +1124,6 @@ export interface Translation {
      * DE: Ich hab dir einen Ausstecher gemacht:  ·  EN: I made you a cookie cutter:
      */
     shareText?: string | null;
-    /**
-     * DE: STL  ·  EN: STL
-     */
-    stl?: string | null;
     /**
      * DE: Eine Karte für dich  ·  EN: A card for you
      */
@@ -1377,6 +1369,18 @@ export interface Translation {
   };
   export?: {
     /**
+     * DE: Als Grußkarte  ·  EN: As a greeting card
+     */
+    asCard?: string | null;
+    /**
+     * DE: Als Bild  ·  EN: As a picture
+     */
+    asPicture?: string | null;
+    /**
+     * DE: Ein Bild deines Ausstechers mit Link, zum Posten oder Verschicken  ·  EN: A picture of your cutter with its link, to post or send
+     */
+    asPictureHint?: string | null;
+    /**
      * DE: Namen löschen  ·  EN: Clear the name
      */
     clearName?: string | null;
@@ -1397,7 +1401,7 @@ export interface Translation {
      */
     formatStl?: string | null;
     /**
-     * DE: Nur die Form – für jeden Slicer  ·  EN: Just the shape – for any slicer
+     * DE: Rohmodell  ·  EN: Raw model
      */
     formatStlHint?: string | null;
     /**
@@ -1437,17 +1441,21 @@ export interface Translation {
      */
     recommended?: string | null;
     /**
+     * DE: Speichern  ·  EN: Save
+     */
+    saveTitle?: string | null;
+    /**
+     * DE: Mit deinen Worten rund um den Ausstecher, als Link zum Verschicken  ·  EN: With your words around the cutter, as a link to send
+     */
+    shareCardHint?: string | null;
+    /**
      * DE: Teilen  ·  EN: Share
      */
-    share?: string | null;
+    shareTitle?: string | null;
     /**
-     * DE: Als Bild mit Link oder als Grußkarte verschicken  ·  EN: Send it as a picture with its link or as a greeting card
+     * DE: Jeder Ausstecher trägt klein „MXWR“ auf der Falz. So erkennt man, wo er herkommt.  ·  EN: Every cutter carries a small “MXWR” on its flange, so you can tell where it comes from.
      */
-    shareHint?: string | null;
-    /**
-     * DE: Jeder Ausstecher trägt klein „MXWR“ auf der Falz – so erkennt man, wo er herkommt.  ·  EN: Every cutter carries a small “MXWR” on its flange – so you can tell where it comes from.
-     */
-    signature?: string | null;
+    signatureNote?: string | null;
   };
   footer?: {
     /**
@@ -1672,6 +1680,10 @@ export interface Translation {
     version?: string | null;
   };
   params?: {
+    /**
+     * DE: angepasst  ·  EN: adjusted
+     */
+    adjusted?: string | null;
     /**
      * DE: Klingenhöhe  ·  EN: Blade height
      */
@@ -1985,6 +1997,7 @@ export interface TranslationsSelect<T extends boolean = true> {
         placeholder?: T;
         renewed?: T;
         showPassphrase?: T;
+        statsConsent?: T;
         title?: T;
         tooMany?: T;
         unknown?: T;
@@ -2001,7 +2014,6 @@ export interface TranslationsSelect<T extends boolean = true> {
         cookieAlt?: T;
         create?: T;
         cutterAlt?: T;
-        download?: T;
         eatMe?: T;
         eaten?: T;
         edit?: T;
@@ -2025,12 +2037,10 @@ export interface TranslationsSelect<T extends boolean = true> {
         pictureSave?: T;
         pictureShare?: T;
         printHint?: T;
-        ready?: T;
         retry?: T;
         ring?: T;
         send?: T;
         shareText?: T;
-        stl?: T;
         title?: T;
         titleFor?: T;
         to?: T;
@@ -2106,6 +2116,9 @@ export interface TranslationsSelect<T extends boolean = true> {
   export?:
     | T
     | {
+        asCard?: T;
+        asPicture?: T;
+        asPictureHint?: T;
         clearName?: T;
         donate?: T;
         download?: T;
@@ -2121,9 +2134,10 @@ export interface TranslationsSelect<T extends boolean = true> {
         nameExample?: T;
         namePlaceholder?: T;
         recommended?: T;
-        share?: T;
-        shareHint?: T;
-        signature?: T;
+        saveTitle?: T;
+        shareCardHint?: T;
+        shareTitle?: T;
+        signatureNote?: T;
       };
   footer?:
     | T
@@ -2201,6 +2215,7 @@ export interface TranslationsSelect<T extends boolean = true> {
   params?:
     | T
     | {
+        adjusted?: T;
         bladeHeight?: T;
         bridgeIdle?: T;
         bridgeWidth?: T;

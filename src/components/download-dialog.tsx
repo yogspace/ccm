@@ -84,12 +84,13 @@ const DownloadDialog = ({
       label={t("export.downloadTitle")}
       onClose={onClose}
       outside={
-        open && (
-          <DonateBadge
-            className="-bottom-6 -left-7 max-sm:hidden"
-            delay={450}
-          />
-        )
+        // Wide: the sun's own row below the scrolling text, as tall as the
+        // sun reaches into the dialog – the tips, opened, scroll above it
+        // instead of under it. Its line sits level with the sun's middle.
+        <div className="flex min-h-24 shrink-0 items-end pr-6 pb-3 pl-26 max-sm:hidden">
+          {open && <DonateBadge className="-bottom-6 -left-7" delay={450} />}
+          <p className="text-small text-muted">{t("export.donate")}</p>
+        </div>
       }
       ref={ref}
     >
@@ -183,11 +184,6 @@ const DownloadDialog = ({
         {/* Said before printing, not found after: the maker's mark. */}
         <p className="-mt-1 text-small text-muted">
           {t("export.signatureNote")}
-        </p>
-        {/* Beside the sun, which sticks out at the corner – level with its
-            middle, clear of the lines above it. */}
-        <p className="mt-6 -mb-2 pl-20 text-small text-muted max-sm:hidden">
-          {t("export.donate")}
         </p>
         {/* Narrow, the dialog may scroll (the tips open) – the sun goes along
             beside its line instead of covering the text at the corner. */}

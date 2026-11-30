@@ -20,15 +20,17 @@ export const useShareLink = (url: string) => {
 type Props = {
   link: string;
   disabled?: boolean;
+  /** Above the link: what it does. */
+  note?: string;
   onCopy?: () => void;
 };
 
 /**
- * The link itself is the button: a click copies it. Long – its creation only
- * here – it offers to put the creation online: saved as a cookie, into the
- * account, and the link is short.
+ * The link itself is the button: a click copies it – what it does said above
+ * it. Long – its creation only here – it offers below to put the creation
+ * online: saved as a cookie, into the account, and the link is short.
  */
-const LinkField = ({ link, disabled, onCopy }: Props) => {
+const LinkField = ({ link, disabled, note, onCopy }: Props) => {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,6 +67,8 @@ const LinkField = ({ link, disabled, onCopy }: Props) => {
 
   return (
     <>
+      {/* Read before the link: what it does. */}
+      {note && <p className="-mb-2 text-small text-muted">{note}</p>}
       <Button
         aria-label={copied ? t("share.copied") : t("share.copy")}
         className={shareLink}

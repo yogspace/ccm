@@ -1,4 +1,4 @@
-import { Download, Gift, Megaphone } from "lucide-react";
+import { Download, Gift, ImageIcon, Megaphone } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
@@ -27,7 +27,8 @@ import CookieIcon from "./cookie-icon";
 import { openDialog } from "./dialog";
 import DownloadDialog, { type Format } from "./download-dialog";
 import type { PreviewHandle } from "./preview-3d";
-import { showCard } from "./share-creation";
+import RuleHeading from "./rule-heading";
+import { showShareAs } from "./share-creation";
 import { cookieInButton } from "./styles";
 
 type Props = {
@@ -36,8 +37,9 @@ type Props = {
 };
 
 /**
- * The creation's ways on: kept as a cookie, downloaded – 3MF or STL, picked
- * in a dialog that also names it – and shared, in the box further down.
+ * The creation's ways on, each below a line with its word: saved – kept as a
+ * cookie, or downloaded: 3MF or STL, picked in a dialog that also names it –
+ * and shared: as a greeting card or a picture, in the box further down.
  * Every download keeps it as a cookie, too. Logged in to the CMS, one more:
  * all it takes to put the cutter on MakerWorld (export/makerworld.ts).
  */
@@ -136,8 +138,12 @@ const ExportButtons = ({ preview }: Props) => {
 
   return (
     <>
-      {/* Right-aligned, wrapping instead of sticking out of the card */}
-      <div className="flex flex-wrap items-center justify-end gap-4 self-stretch">
+      {/* Kept – below a line of its own, like sharing further down;
+          centered under it, wrapping instead of sticking out of the card. */}
+      <RuleHeading className="self-stretch">
+        {t("export.saveTitle")}
+      </RuleHeading>
+      <div className="-mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 self-stretch">
         {admin && (
           <Button
             disabled={!mesh}
@@ -200,11 +206,17 @@ const ExportButtons = ({ preview }: Props) => {
           />
           {t("export.download")}
         </Button>
-        {/* Straight to the greeting card – the way of sharing few find on
-            their own; the picture is a tab away in the same box. */}
+      </div>
+      {/* The ways to share below a line of their own – the greeting card
+          first, the way few find on their own; each leads to the box further
+          down, switched to it. */}
+      <RuleHeading className="self-stretch">
+        {t("export.shareTitle")}
+      </RuleHeading>
+      <div className="-mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 self-stretch">
         <Button
           disabled={!mesh}
-          onClick={showCard}
+          onClick={() => showShareAs("card")}
           title={t("export.shareCardHint")}
           type="button"
         >
@@ -215,7 +227,22 @@ const ExportButtons = ({ preview }: Props) => {
             roll={10}
             size={58}
           />
-          {t("export.shareCard")}
+          {t("export.asCard")}
+        </Button>
+        <Button
+          disabled={!mesh}
+          onClick={() => showShareAs("picture")}
+          title={t("export.asPictureHint")}
+          type="button"
+        >
+          <CookieIcon
+            className={cookieInButton}
+            icing="#2a44ff"
+            icon={ImageIcon}
+            roll={-10}
+            size={58}
+          />
+          {t("export.asPicture")}
         </Button>
       </div>
       <DownloadDialog

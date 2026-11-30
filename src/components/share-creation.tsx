@@ -36,7 +36,6 @@ import {
   cookieInButton,
   ringOnGlaze,
   shareContent,
-  shareIntro,
   shareMore,
   shareVisual,
 } from "./styles";
@@ -49,7 +48,7 @@ type Props = {
   preview: RefObject<PreviewHandle | null>;
 };
 
-type Mode = "picture" | "card";
+export type ShareMode = "picture" | "card";
 
 /** The picture painted for what the box showed – kept until that changes. */
 type Painted = {
@@ -78,15 +77,16 @@ export const showShare = () => {
   box.focus({ preventScroll: true });
 };
 
-/** Set by the box while it is on the page: switches it to the greeting card. */
-let toCard: (() => void) | null = null;
+/** Set by the box while it is on the page: switches it to a way of sharing. */
+let toMode: ((mode: ShareMode) => void) | null = null;
 
 /**
- * The editor's “Share as a card”: the box switched to the greeting card,
- * then brought into view – measured after the switch, the box grows along.
+ * The editor's “As a greeting card” and “As a picture”: the box switched to
+ * it, then brought into view – measured after the switch, the box grows
+ * along.
  */
-export const showCard = () => {
-  toCard?.();
+export const showShareAs = (mode: ShareMode) => {
+  toMode?.(mode);
   requestAnimationFrame(showShare);
 };
 
@@ -105,11 +105,11 @@ const ShareCreation = ({ preview }: Props) => {
   const bodyRef = useRef<HTMLDivElement>(null);
   const pictureRef = useRef<HTMLDivElement>(null);
   const painted = useRef<Painted | null>(null);
-  const [mode, setMode] = useState<Mode>("picture");
+  const [mode, setMode] = useState<ShareMode>("picture");
   useEffect(() => {
-    toCard = () => setMode("card");
+    toMode = setMode;
     return () => {
-      toCard = null;
+      toMode = null;
     };
   }, []);
   // Kept while switching back and forth – its color for the picture too.
@@ -259,60 +259,15 @@ const ShareCreation = ({ preview }: Props) => {
                 )}
               </SharePicture>
               <div className={shareContent}>
-                <p className={shareIntro}>{t("share.creationText")}</p>
                 <ColorSwatches
                   onChange={(color) => setGreeting({ ...greeting, color })}
                   value={chosen}
                 />
-                {/* The other way to share, right where it is seen – with the
-                    card page in miniature, a taste of what it becomes: the
-                    ring of words turning, the gift on a little card – beside
-                    the invitation, an arrow to follow. */}
-                <Button
-                  className="group/invite h-auto justify-start gap-3.5 rounded-2xl bg-[color-mix(in_oklab,#ffc31f_24%,var(--color-surface))] py-2.5 pr-3.5 pl-2.5 text-left whitespace-normal text-ink hover:enabled:bg-[color-mix(in_oklab,#ffc31f_36%,var(--color-surface))]"
-                  onClick={() => setMode("card")}
-                  type="button"
-                >
-                  <span
-                    aria-hidden
-                    className="glaze relative aspect-square w-18 flex-none -rotate-4 overflow-hidden rounded-xl bg-glaze shadow-[0_0.45rem_0.9rem_-0.35rem_rgb(4_8_60/0.5)] [transition:--glaze_0.5s_var(--ease-soft),rotate_0.4s_var(--ease-spring),scale_0.4s_var(--ease-spring)] group-hover/invite:scale-106 group-hover/invite:rotate-3"
-                    style={{ "--glaze": glaze } as CSSProperties}
-                  >
-                    <RingText
-                      className={cn(
-                        ringOnGlaze,
-                        "animate-[ring-turn_40s_linear_infinite]"
-                      )}
-                      text={t("card.ring")}
-                    />
-                    <span className="absolute inset-1/4 grid -rotate-3 place-items-center rounded-md bg-card-sheet">
-                      <CookieIcon
-                        className="m-0 [--cookie-scale:0.72]"
-                        icing="#ffc31f"
-                        icon={Gift}
-                        idle={false}
-                        roll={-10}
-                        size={44}
-                      />
-                    </span>
-                  </span>
-                  <span className="grid flex-1 gap-px">
-                    <strong>{t("share.cardInvite")}</strong>
-                    <small className="text-small font-medium text-muted">
-                      {t("share.cardInviteHint")}
-                    </small>
-                  </span>
-                  <CookieIcon
-                    className="-mx-1 -my-2 transition-[translate] duration-350 ease-spring group-hover/invite:translate-x-1"
-                    icing="#ff5fa8"
-                    icon={ArrowRight}
-                    idle={false}
-                    size={40}
-                  />
-                </Button>
+                {/* What the link does above it, how it gets short below. */}
                 <LinkField
                   disabled={!cutter.mesh}
                   link={url}
+                  note={t("share.creationText")}
                   onCopy={() => trackEvent("share-link")}
                 />
                 <div className={shareMore}>
@@ -356,6 +311,52 @@ const ShareCreation = ({ preview }: Props) => {
                     {t("share.textCopied")}
                   </p>
                 )}
+                {/* The other way to share, as a third button below the two –
+                    with the card page in miniature, a taste of what it
+                    becomes: the ring of words turning, the gift on a little
+                    card – beside the invitation, an arrow to follow. */}
+                <Button
+                  className="group/invite h-auto justify-start gap-3.5 rounded-2xl bg-[color-mix(in_oklab,#ffc31f_24%,var(--color-surface))] py-2.5 pr-3.5 pl-2.5 text-left whitespace-normal text-ink hover:enabled:bg-[color-mix(in_oklab,#ffc31f_36%,var(--color-surface))]"
+                  onClick={() => setMode("card")}
+                  type="button"
+                >
+                  <span
+                    aria-hidden
+                    className="glaze relative aspect-square w-18 flex-none -rotate-4 overflow-hidden rounded-xl bg-glaze shadow-[0_0.45rem_0.9rem_-0.35rem_rgb(4_8_60/0.5)] [transition:--glaze_0.5s_var(--ease-soft),rotate_0.4s_var(--ease-spring),scale_0.4s_var(--ease-spring)] group-hover/invite:scale-106 group-hover/invite:rotate-3"
+                    style={{ "--glaze": glaze } as CSSProperties}
+                  >
+                    <RingText
+                      className={cn(
+                        ringOnGlaze,
+                        "animate-[ring-turn_40s_linear_infinite]"
+                      )}
+                      text={t("card.ring")}
+                    />
+                    <span className="absolute inset-1/4 grid -rotate-3 place-items-center rounded-md bg-card-sheet">
+                      <CookieIcon
+                        className="m-0 [--cookie-scale:0.72]"
+                        icing="#ffc31f"
+                        icon={Gift}
+                        idle={false}
+                        roll={-10}
+                        size={44}
+                      />
+                    </span>
+                  </span>
+                  <span className="grid flex-1 gap-px">
+                    <strong>{t("share.cardInvite")}</strong>
+                    <small className="text-small font-medium text-muted">
+                      {t("share.cardInviteHint")}
+                    </small>
+                  </span>
+                  <CookieIcon
+                    className="-mx-1 -my-2 transition-[translate] duration-350 ease-spring group-hover/invite:translate-x-1"
+                    icing="#ff5fa8"
+                    icon={ArrowRight}
+                    idle={false}
+                    size={40}
+                  />
+                </Button>
               </div>
             </>
           )}

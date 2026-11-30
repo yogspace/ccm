@@ -1,10 +1,17 @@
 import { Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useAssets } from "../assets";
 import { cn } from "../cn";
 import Button from "../components/button";
 import CookieIcon from "../components/cookie-icon";
+import RuleHeading from "../components/rule-heading";
 import { cookieInButton } from "../components/styles";
 import { loadPreset, type Preset, type PresetShape } from "../presets";
 
@@ -14,9 +21,10 @@ type Props = {
 };
 
 /**
- * Templates: heading, below it the cards (scrolling sideways), below them
- * “Upload SVG”. At least four cards fit side by side. Beside the area:
- * stacked, scrolling down, no heading.
+ * Templates: the heading as a line across, below it the cards in one row
+ * (swiped sideways, fading out where more hide), below them “Upload SVG”.
+ * At least four cards fit side by side. Beside the area: stacked, scrolling
+ * down, no heading.
  */
 const DrawTemplates = ({ onInsert, onImport }: Props) => {
   const { t, i18n } = useTranslation();
@@ -42,22 +50,51 @@ const DrawTemplates = ({ onInsert, onImport }: Props) => {
     };
   }, [presets]);
 
+  // Which edges of the row hide more cards – those fade out.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState({ start: false, end: false });
+  const measure = useCallback(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const start = row.scrollLeft > 2;
+    const end = row.scrollLeft + row.clientWidth < row.scrollWidth - 2;
+    setFade((last) =>
+      last.start === start && last.end === end ? last : { start, end }
+    );
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: more cards widen the row's content, not the row – the observer would not notice
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [measure, presets.length]);
+
   const presetName = (preset: Preset) =>
     preset.name[i18n.resolvedLanguage === "de" ? "de" : "en"];
 
   return (
     <div className="flex min-w-0 flex-col items-start gap-2 [grid-area:templates] beside:min-h-0 beside:items-center beside:gap-3 beside:self-stretch">
-      <span
-        aria-hidden
-        className="text-small font-bold tracking-label text-muted uppercase beside:hidden"
-      >
+      <RuleHeading aria-hidden className="self-stretch beside:hidden">
         {t("draw.presets")}
-      </span>
+      </RuleHeading>
+      {/* One row, swiped sideways: where more cards hide, the row fades out
+          at that edge. Beside the area a column, without fading. */}
       {/* biome-ignore lint/a11y/useSemanticElements: a group of buttons, not a form */}
       <div
         aria-label={t("draw.presets")}
-        className="flex min-w-0 snap-x gap-2.5 self-stretch overflow-x-auto overscroll-contain py-0.5 [scrollbar-color:color-mix(in_oklab,var(--color-muted)_45%,transparent)_transparent] scrollbar-thin *:flex-none *:snap-start beside:min-h-0 beside:flex-1 beside:snap-y beside:flex-col beside:items-center beside:overflow-x-hidden beside:overflow-y-auto beside:scrollbar-none"
+        className="flex min-w-0 snap-x gap-2.5 self-stretch overflow-x-auto overscroll-x-contain py-0.5 [mask-image:linear-gradient(to_right,transparent,#000_var(--fade-start),#000_calc(100%-var(--fade-end)),transparent)] scrollbar-none *:flex-none *:snap-start beside:min-h-0 beside:flex-1 beside:snap-y beside:flex-col beside:items-center beside:overflow-x-hidden beside:overflow-y-auto beside:[mask-image:none]"
+        onScroll={measure}
+        ref={rowRef}
         role="group"
+        style={
+          {
+            "--fade-start": fade.start ? "2rem" : "0px",
+            "--fade-end": fade.end ? "3.5rem" : "0px",
+          } as CSSProperties
+        }
       >
         {presets.map((preset) => {
           const shape = shapes[preset.id];

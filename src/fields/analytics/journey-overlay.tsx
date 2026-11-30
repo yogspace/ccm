@@ -72,8 +72,7 @@ export const Overlay = ({
             alignItems: "center",
             display: "flex",
             flexWrap: "wrap",
-            gap: "10px 16px",
-            justifyContent: "space-between",
+            gap: "10px 12px",
             marginBottom: 20,
           }}
         >
@@ -97,17 +96,28 @@ export const Overlay = ({
               )}
             </span>
           </span>
+          {/* Aside and close at the right – the first of them pushes both
+              there. */}
+          {aside && (
+            <span
+              style={{
+                alignItems: "center",
+                color: MUTED,
+                display: "inline-flex",
+                flexWrap: "wrap",
+                fontSize: 12,
+                gap: 12,
+                marginInlineStart: "auto",
+              }}
+            >
+              {aside}
+            </span>
+          )}
+          {/* Narrow, above the title (custom.scss). */}
           <span
-            style={{
-              alignItems: "center",
-              color: MUTED,
-              display: "inline-flex",
-              flexWrap: "wrap",
-              fontSize: 12,
-              gap: 12,
-            }}
+            className="stats-viz__dialog-close"
+            style={aside ? undefined : { marginInlineStart: "auto" }}
           >
-            {aside}
             <button
               aria-label="Close"
               onClick={onClose}

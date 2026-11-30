@@ -54,7 +54,7 @@ export const Accounts: CollectionConfig = {
       // The admin's name for an account – made up when it is made
       // (account/labels.ts), free to change, never sent to the site
       // (account/server.ts `accountData`). Its chip in the account color,
-      // as in Analytics.
+      // as in Analytics – inside the input, at its start.
       name: "label",
       type: "text",
       label: "Label",
@@ -63,7 +63,7 @@ export const Accounts: CollectionConfig = {
           "Its name here and in Analytics – made up when it was made, change it as you like. Visitors never see it.",
         components: {
           Cell: "@/fields/account-name#AccountLabelCell",
-          afterInput: ["@/fields/account-name#AccountLabelChip"],
+          Field: "@/fields/account-name#AccountLabelField",
         },
       },
     },

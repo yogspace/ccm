@@ -253,10 +253,10 @@ const DrawCanvas = () => {
   return (
     // Container for area and bars: its size decides whether the bars sit
     // beside or below the area (use-area-fit.ts). Desktop: the area becomes
-    // the largest square that fits its card, at window height – enlarged as
-    // high as the window.
+    // the largest square that fits its card (editor-app.tsx), at window
+    // height – enlarged as high as the window.
     <div
-      className="mx-auto flex w-(--stage-size) flex-col @container/draw md:w-full md:items-center md:@container-size md:not-in-data-expanded:min-h-104 md:not-in-data-expanded:flex-1 md:in-data-expanded:h-[clamp(30rem,100dvh-3rem,68rem)]"
+      className="mx-auto flex w-(--stage-size) flex-col @container/draw md:w-full md:items-center md:@container-size md:not-in-data-expanded:flex-1 md:in-data-expanded:h-[clamp(30rem,100dvh-3rem,68rem)]"
       ref={areaRef}
     >
       {/* One grid for head, area and bars – the head as wide as the area.

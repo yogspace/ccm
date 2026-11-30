@@ -209,7 +209,6 @@ const CardComposer = ({ greeting, onChange, picture }: Props) => {
 
         {link ? (
           <>
-            <p className="font-bold text-ink">{t("card.ready")}</p>
             <LinkField link={link} />
             <div className={shareMore}>
               <Button

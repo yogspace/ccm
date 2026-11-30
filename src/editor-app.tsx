@@ -53,25 +53,35 @@ const App = () => {
       <CookieBackground />
       <Masthead />
 
-      {/* Desktop: shape and cutter side by side, at window height – the row
-          fills exactly the height left beside header and footer; the fan and
+      {/* Desktop: shape and cutter side by side, the drawing card at most
+          window height – the row as tall as the taller card; the fan and
           footer follow below. The drawing area follows the height; its card
           is only as wide as it needs (--shape-w, set by draw/use-area-fit.ts), the
           cutter card takes the rest. Enlarged: drawing across the full width,
           the preview below. Narrow: stacked, areas as wide as possible –
           scrolling is fine here. */}
       <main
-        className="relative z-1 grid grid-cols-[minmax(0,var(--shape-w,1fr))_minmax(0,1fr)] items-stretch gap-6 [--stage-size:min(100%,max(24rem,calc(100dvh-23rem)))] data-expanded:grid-cols-1 md:not-data-expanded:min-h-[calc(100dvh-8.5rem)] md:not-data-expanded:flex-1 md:not-data-expanded:grid-rows-[minmax(0,1fr)] md:data-expanded:[--stage-size:min(100%,60rem)] max-md:grid-cols-1 max-md:[--stage-size:100%]"
+        className="relative z-1 grid grid-cols-[minmax(0,var(--shape-w,1fr))_minmax(0,1fr)] items-stretch gap-6 [--stage-size:min(100%,max(24rem,calc(100dvh-23rem)))] data-expanded:grid-cols-1 md:data-expanded:[--stage-size:min(100%,60rem)] max-md:grid-cols-1 max-md:[--stage-size:100%]"
         data-expanded={expanded || undefined}
       >
-        {/* Its head is a row of the drawing area's grid (draw/draw-canvas.tsx). */}
-        <Card className="[view-transition-name:shape-card]">
+        {/* Its head is a row of the drawing area's grid (draw/draw-canvas.tsx).
+            Side by side a height of its own instead of stretching along
+            with the cutter card – the window's below the masthead (at least
+            45.25rem: on short windows the page scrolls), or only what area
+            and bars need where the width limits the area (--shape-h,
+            use-area-fit.ts). Opening the fine tuning grows the cutter card
+            alone, and the drawing area, sized by this card (container units
+            need its height fixed), stays as it is. */}
+        <Card className="[view-transition-name:shape-card] md:not-in-data-expanded:h-[min(max(calc(100dvh-8.5rem),45.25rem),var(--shape-h,100dvh))] md:not-in-data-expanded:self-start">
           <DrawCanvas />
           <ErrorPopup />
         </Card>
 
         <Card className="[view-transition-name:cutter-card] in-data-expanded:animate-none">
-          <CardHead>
+          {/* Side by side as tall as the drawing card's head (the name
+              field, with the drawing grid's smaller gap below) – the views
+              start level. */}
+          <CardHead className="md:not-in-data-expanded:min-h-11">
             <CardTitle>{t("steps.cutter")}</CardTitle>
             <div className="flex items-center gap-6">
               {mesh && (
@@ -108,11 +118,14 @@ const App = () => {
             </div>
           </CardHead>
 
-          {/* The slot takes the height left next to the sliders (at least
-              20rem); the view in it stays roughly square – between 4:5 and
-              7:5 – instead of stretching. Narrow and enlarged it is as wide
-              as it can be (enlarged at most 44rem). */}
-          <div className="grid min-h-80 flex-1 place-items-center @container-size max-md:min-h-0 max-md:flex-none max-md:@container in-data-expanded:min-h-0 in-data-expanded:flex-none in-data-expanded:@container">
+          {/* The view stays roughly square – between 4:5 and 7:5 – instead
+              of stretching. Side by side its slot is exactly as tall as the
+              drawing area beside it (--area-size, use-area-fit.ts; 20rem
+              until measured), the view at its top: both level, top and
+              bottom, and opening the fine tuning moves only what is below.
+              Narrow and enlarged it is as wide as it can be (enlarged at most
+              44rem). */}
+          <div className="grid min-h-80 flex-1 place-items-center @container-size max-md:min-h-0 max-md:flex-none max-md:@container in-data-expanded:min-h-0 in-data-expanded:flex-none in-data-expanded:@container md:not-in-data-expanded:h-[var(--area-size,20rem)] md:not-in-data-expanded:min-h-0 md:not-in-data-expanded:flex-none md:not-in-data-expanded:items-start">
             <div
               className={cn(
                 stage,

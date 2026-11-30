@@ -95,7 +95,12 @@ export const de = {
     formatStl: "STL",
     formatStlHint: "Rohmodell",
     donate: "Gefällt dir dein Ausstecher? Dann freu ich mich über einen Keks.",
-    shareCard: "Grußkarte",
+    saveTitle: "Speichern",
+    shareTitle: "Teilen",
+    asCard: "Als Grußkarte",
+    asPicture: "Als Bild",
+    asPictureHint:
+      "Ein Bild deines Ausstechers mit Link, zum Posten oder Verschicken",
     shareCardHint:
       "Mit deinen Worten rund um den Ausstecher, als Link zum Verschicken",
     makerWorld: "MakerWorld",
@@ -151,7 +156,6 @@ export const de = {
     pictureHint: "Die Karte als Bild – für Instagram, WhatsApp & Co.",
     fileSuffix: "karte",
     create: "Karte erstellen",
-    ready: "Deine Karte ist fertig – schick einfach den Link.",
     open: "Karte ansehen",
     send: "Link teilen",
     edit: "Ändern",
