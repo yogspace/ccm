@@ -28,7 +28,7 @@ const HINT = { cut: "draw.cutHint", emboss: "draw.embossHint" } as const;
  * Larger than this (only when zoomed in) the dot would fill its tile – as
  * tall as switch and slider together.
  */
-const MAX_DOT = 72;
+const MAX_DOT = 80;
 
 /**
  * Below the drawing area, in one box: the ink and the brush size. At the
@@ -58,17 +58,17 @@ const BrushOptions = ({
     <div className="grid min-w-0 items-center [grid-area:options]">
       <div
         className={cn(
-          "col-start-1 row-start-1 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-2xl bg-surface-2 p-2",
+          "col-start-1 row-start-1 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-2xl bg-surface p-2 dark:bg-white/4",
           !shown && "invisible"
         )}
         inert={!shown}
       >
         {/* First, at a fixed place: the eraser (no switch) moves nothing.
-            As tall as the switch's row, the gap and the slider (its cookie,
-            2.1rem) – lighter than the box in both themes. */}
+            As tall as the switch's row (2.75rem), the gap and the slider
+            (its cookie, 2.1rem) – framed like the switch beside it. */}
         <span
           aria-hidden
-          className="relative row-span-2 size-[4.85rem] rounded-xl bg-surface dark:bg-white/12"
+          className="relative row-span-2 size-[5.35rem] rounded-xl bg-surface-2"
         >
           <span
             className="absolute top-1/2 left-1/2 -translate-1/2 rounded-full bg-(--dot-ink) [transition:background-color_0.2s]"
@@ -84,11 +84,11 @@ const BrushOptions = ({
           />
         </span>
         {/* As tall as the switch even without it (the eraser). */}
-        <div className="flex min-h-9 items-center">
+        <div className="flex min-h-11 items-center">
           {inks && (
             <Segmented
-              // On the box's own background, without a frame of its own.
-              className="shrink-0 bg-transparent p-0"
+              // In its frame, as the share box's switch.
+              className="shrink-0"
               label={t("draw.ink")}
               onChange={onInk}
               options={(["cut", "emboss"] as const).map((value) => ({

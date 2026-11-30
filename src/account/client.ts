@@ -1,8 +1,9 @@
 import { proxy, ref } from "valtio";
 import { trackEvent } from "../analytics";
 import { type SavedCookie, trimJar } from "../cookie-jar";
+import { withName } from "../link-keys";
 import { shapeOf, shortened } from "../short-shape";
-import { eatCookie, store } from "../store";
+import { eatCookie, renameInJar, store } from "../store";
 import { type AccountData, isSavedCookie, modelOf } from "./rules";
 
 /**
@@ -361,6 +362,39 @@ export const eatEverywhere = async (hash: string) => {
   if (cookie?.code && !(await leaveAccount(hash))) return false;
   eatCookie(hash);
   return true;
+};
+
+/**
+ * A cookie under another name – its link (`n`) along. Online, the account
+ * keeps the new name too; its short link, the model only, stays as it is.
+ * Not logged in, an online cookie can't be renamed: "login".
+ */
+export const renameCookie = async (
+  hash: string,
+  name: string
+): Promise<OnlineResult> => {
+  const cookie = store.jar.find((other) => other.hash === hash);
+  if (!cookie) return "failed";
+  const trimmed = name.trim();
+  const renamed = { ...cookie, name: trimmed, hash: withName(hash, trimmed) };
+  if (renamed.hash === hash && cookie.name === trimmed) return "ok";
+  if (cookie.code) {
+    if (account.state !== "in") return "login";
+    const { ok, status } = await working(hash, () =>
+      call("/links", {
+        method: "PATCH",
+        body: JSON.stringify({ cookie: renamed, replaces: hash }),
+      })
+    );
+    if (status === 401) {
+      loggedOut(false);
+      return "login";
+    }
+    if (!ok) return "failed";
+  }
+  renameInJar(hash, renamed);
+  trackEvent("cookie-renamed");
+  return "ok";
 };
 
 /** The cookie online that a link's model belongs to, if there is one. */

@@ -370,7 +370,8 @@ export interface Action {
     | 'account-deleted'
     | 'cookie-online'
     | 'cookie-offline'
-    | 'cookie-replaced';
+    | 'cookie-replaced'
+    | 'cookie-renamed';
   path?: string | null;
   device?: string | null;
   updatedAt: string;
@@ -1589,6 +1590,14 @@ export interface Translation {
      */
     logInHint?: string | null;
     /**
+     * DE: Wie soll dein Keks heißen?  ·  EN: What should your cookie be called?
+     */
+    nameAsk?: string | null;
+    /**
+     * DE: Speichern  ·  EN: Save
+     */
+    nameSave?: string | null;
+    /**
      * DE: Offline nehmen  ·  EN: Take offline
      */
     offline?: string | null;
@@ -1600,6 +1609,18 @@ export interface Translation {
      * DE: Öffnen  ·  EN: Open
      */
     openIt?: string | null;
+    /**
+     * DE: Umbenennen  ·  EN: Rename
+     */
+    rename?: string | null;
+    /**
+     * DE: Keks umbenennen  ·  EN: Rename cookie
+     */
+    renameTitle?: string | null;
+    /**
+     * DE: Umbenennen  ·  EN: Rename
+     */
+    renameYes?: string | null;
     /**
      * DE: Deine Kekse ({{count}})  ·  EN: Your cookies ({{count}})
      */
@@ -1704,6 +1725,10 @@ export interface Translation {
      * DE: Eine Form innerhalb einer anderen wird zum Loch, verbunden über Stege an der Falz.  ·  EN: A shape inside another becomes a hole, held by bridges at the rim.
      */
     cutoutsHint?: string | null;
+    /**
+     * DE: Standard: {{value}}  ·  EN: Default: {{value}}
+     */
+    default?: string | null;
     /**
      * DE: Schneide  ·  EN: Cutting edge
      */
@@ -2185,9 +2210,14 @@ export interface TranslationsSelect<T extends boolean = true> {
         label?: T;
         logIn?: T;
         logInHint?: T;
+        nameAsk?: T;
+        nameSave?: T;
         offline?: T;
         online?: T;
         openIt?: T;
+        rename?: T;
+        renameTitle?: T;
+        renameYes?: T;
         reopen?: T;
         replaceHint?: T;
         replaceNo?: T;
@@ -2221,6 +2251,7 @@ export interface TranslationsSelect<T extends boolean = true> {
         bridgeWidth?: T;
         cutouts?: T;
         cutoutsHint?: T;
+        default?: T;
         edge?: T;
         fineTuning?: T;
         flangeHeight?: T;

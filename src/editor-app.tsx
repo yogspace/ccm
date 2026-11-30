@@ -59,20 +59,22 @@ const App = () => {
           is only as wide as it needs (--shape-w, set by draw/use-area-fit.ts), the
           cutter card takes the rest. Enlarged: drawing across the full width,
           the preview below. Narrow: stacked, areas as wide as possible –
-          scrolling is fine here. */}
+          scrolling is fine here. Until the drawing area is measured (the
+          server's page), --area-guess works its size out as --s would with
+          the bars below it – about 24rem, at least 22.15rem wide – so the
+          cutter's view does not jump once it is. */}
       <main
-        className="relative z-1 grid grid-cols-[minmax(0,var(--shape-w,1fr))_minmax(0,1fr)] items-stretch gap-6 [--stage-size:min(100%,max(24rem,calc(100dvh-23rem)))] data-expanded:grid-cols-1 md:data-expanded:[--stage-size:min(100%,60rem)] max-md:grid-cols-1 max-md:[--stage-size:100%]"
+        className="relative z-1 grid grid-cols-[minmax(0,var(--shape-w,1fr))_minmax(0,1fr)] items-stretch gap-6 [--stage-size:min(100%,max(24rem,calc(100dvh-23rem)))] md:not-data-expanded:[--area-guess:max(12rem,22.15rem,min(60rem,calc((min(100vw,90rem)-6.5rem)/2-3.5rem),calc(max(100dvh-8.5rem,45.25rem)-27.25rem)))] data-expanded:grid-cols-1 md:data-expanded:[--stage-size:min(100%,60rem)] max-md:grid-cols-1 max-md:[--stage-size:100%]"
         data-expanded={expanded || undefined}
       >
         {/* Its head is a row of the drawing area's grid (draw/draw-canvas.tsx).
             Side by side a height of its own instead of stretching along
             with the cutter card – the window's below the masthead (at least
-            45.25rem: on short windows the page scrolls), or only what area
-            and bars need where the width limits the area (--shape-h,
-            use-area-fit.ts). Opening the fine tuning grows the cutter card
+            45.25rem: on short windows the page scrolls), or what area and
+            bars need where that differs (--shape-h, use-area-fit.ts). Opening the fine tuning grows the cutter card
             alone, and the drawing area, sized by this card (container units
             need its height fixed), stays as it is. */}
-        <Card className="[view-transition-name:shape-card] md:not-in-data-expanded:h-[min(max(calc(100dvh-8.5rem),45.25rem),var(--shape-h,100dvh))] md:not-in-data-expanded:self-start">
+        <Card className="[view-transition-name:shape-card] md:not-in-data-expanded:h-[var(--shape-h,max(calc(100dvh-8.5rem),45.25rem))] md:not-in-data-expanded:self-start">
           <DrawCanvas />
           <ErrorPopup />
         </Card>
@@ -120,12 +122,13 @@ const App = () => {
 
           {/* The view stays roughly square – between 4:5 and 7:5 – instead
               of stretching. Side by side its slot is exactly as tall as the
-              drawing area beside it (--area-size, use-area-fit.ts; 20rem
-              until measured), the view at its top: both level, top and
-              bottom, and opening the fine tuning moves only what is below.
+              drawing area beside it (--area-size, use-area-fit.ts – until
+              measured, as main guesses it), the view at its top: both level,
+              top and bottom, and opening the fine tuning moves only what is
+              below.
               Narrow and enlarged it is as wide as it can be (enlarged at most
               44rem). */}
-          <div className="grid min-h-80 flex-1 place-items-center @container-size max-md:min-h-0 max-md:flex-none max-md:@container in-data-expanded:min-h-0 in-data-expanded:flex-none in-data-expanded:@container md:not-in-data-expanded:h-[var(--area-size,20rem)] md:not-in-data-expanded:min-h-0 md:not-in-data-expanded:flex-none md:not-in-data-expanded:items-start">
+          <div className="grid min-h-80 flex-1 place-items-center @container-size max-md:min-h-0 max-md:flex-none max-md:@container in-data-expanded:min-h-0 in-data-expanded:flex-none in-data-expanded:@container md:not-in-data-expanded:h-[var(--area-size,var(--area-guess))] md:not-in-data-expanded:min-h-0 md:not-in-data-expanded:flex-none md:not-in-data-expanded:items-start">
             <div
               className={cn(
                 stage,

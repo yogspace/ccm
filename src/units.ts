@@ -40,11 +40,21 @@ export const numberFormat = (
   return format;
 };
 
+/** A length in mm as a number in the chosen unit, without the unit. */
+export const formatAmount = (
+  mm: number,
+  unit: Unit,
+  locale: string | undefined,
+  fractionDigits = unit === "in" ? 2 : 1
+) =>
+  numberFormat(locale, fractionDigits).format(
+    unit === "in" ? mm / MM_PER_INCH : mm
+  );
+
 /** Formats a length in mm for display in the chosen unit. */
 export const formatLength = (
   mm: number,
   unit: Unit,
   locale: string | undefined,
   fractionDigits = unit === "in" ? 2 : 1
-) =>
-  `${numberFormat(locale, fractionDigits).format(unit === "in" ? mm / MM_PER_INCH : mm)} ${unit}`;
+) => `${formatAmount(mm, unit, locale, fractionDigits)} ${unit}`;

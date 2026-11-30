@@ -37,6 +37,10 @@ export const ACTIONS = {
     en: "Short links switched to a new version",
     de: "Kurzlinks auf neue Version umgestellt",
   },
+  "cookie-renamed": {
+    en: "Cookies renamed",
+    de: "Kekse umbenannt",
+  },
 } as const;
 
 export type ActionName = keyof typeof ACTIONS;
@@ -81,6 +85,7 @@ export const ACTION_GROUPS: { title: Label; names: ActionName[] }[] = [
       "account-deleted",
       "cookie-online",
       "cookie-replaced",
+      "cookie-renamed",
       "cookie-offline",
     ],
   },

@@ -5,6 +5,7 @@ import { store } from "../store";
 import Button from "./button";
 import CookieIcon from "./cookie-icon";
 import { cookieInIconButton } from "./styles";
+import { useMounted } from "./use-browser";
 
 /** Five decimals: about 1/100 mm at 200 mm – and far smaller files. */
 const round = (value: number) => Math.round(value * 1e5) / 1e5;
@@ -39,9 +40,13 @@ const save = async () => {
  * that saves the drawing on screen as a geometry test case – contours (and
  * embossing) and every dimension that differs from the defaults – in
  * test/fixtures/<name>.json. `pnpm test` then checks it like the others.
+ * Only once mounted: the server knows no drawing, the browser may already
+ * have one (a reload keeps it) – the first render must match the server's.
  */
 const DevFixture = () => {
   const { rings } = useSnapshot(store);
+  const mounted = useMounted();
+  if (!mounted) return null;
   return (
     <Button
       aria-label="Save as test case"

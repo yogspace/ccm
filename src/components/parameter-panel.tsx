@@ -12,7 +12,7 @@ import {
 } from "../geometry/cutter";
 import { SIGNATURE_BAND } from "../geometry/signature";
 import { resetParams, setParam, store } from "../store";
-import { formatLength } from "../units";
+import { formatAmount, formatLength } from "../units";
 import Button from "./button";
 import CookieIcon from "./cookie-icon";
 import CookieSlider from "./cookie-slider";
@@ -148,7 +148,9 @@ const Chevron = ({ open }: { open: boolean }) => {
 /**
  * Dimension sliders below the 3D view, folded away as “Fine-tuning”: the
  * checkbox for cutting out inner shapes with the bridge width next to it,
- * the sliders – the embossing's height last – and reset at the very bottom.
+ * the sliders – the embossing's height last – and at the very bottom
+ * mirroring and, adjusted, reset. A value off its default shows both –
+ * “default / new value”, the new one in the accent.
  * What does nothing right now (bridges without cut-outs, embossing without
  * pink) stays, faded.
  */
@@ -163,143 +165,163 @@ const ParameterPanel = () => {
 
   const slider = (
     { key, min, max, step }: Field,
-    value: number = params[key]
-  ) => (
-    <div
-      className="flex flex-col gap-2 text-body"
-      key={key}
-      title={t(`params.${key}`)}
-    >
-      {/* Value above the slider: its width stays fixed however wide the number gets. */}
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="min-w-0 truncate text-muted">
-          {t(`params.${key}`)}
+    value: number = params[key],
+    // What the default builds – where the value shown is worked out.
+    initial: number = defaultParams[key]
+  ) => {
+    // Off its default: “default / new value”, the new one in the accent – on
+    // the same line, nothing moves.
+    const adjusted = Math.abs(value - initial) > 1e-9;
+    return (
+      <div
+        className="flex flex-col gap-2 text-body"
+        key={key}
+        title={t(`params.${key}`)}
+      >
+        {/* Value above the slider: its width stays fixed however wide the number gets. */}
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="min-w-0 truncate text-muted">
+            {t(`params.${key}`)}
+          </span>
+          <output className="flex-none font-bold whitespace-nowrap text-ink tabular-nums">
+            {adjusted && (
+              <span
+                className="font-medium text-muted"
+                title={t("params.default", {
+                  value: formatLength(initial, unit, i18n.resolvedLanguage),
+                })}
+              >
+                {formatAmount(initial, unit, i18n.resolvedLanguage)} /{" "}
+              </span>
+            )}
+            <span className={cn(adjusted && "text-accent")}>
+              {formatLength(value, unit, i18n.resolvedLanguage)}
+            </span>
+          </output>
         </span>
-        <output className="flex-none font-bold whitespace-nowrap text-ink tabular-nums">
-          {formatLength(value, unit, i18n.resolvedLanguage)}
-        </output>
-      </span>
-      <CookieSlider
-        label={t(`params.${key}`)}
-        max={max}
-        min={min}
-        onChange={(value) => setParam(key, value)}
-        step={step}
-        value={value}
-      />
-    </div>
-  );
+        <CookieSlider
+          label={t(`params.${key}`)}
+          max={max}
+          min={min}
+          onChange={(value) => setParam(key, value)}
+          step={step}
+          value={value}
+        />
+      </div>
+    );
+  };
 
   // Two columns, one when narrow, four when wide.
   const grid =
     "grid grid-cols-2 gap-x-10 gap-y-4 @max-sm:grid-cols-1 @min-[50rem]:grid-cols-4";
 
   // Folded away by default: its summary a line across the card, the
-  // chevron turning as it opens; opened, the controls rise in. Adjusted,
-  // the summary's row also offers to reset – beside it, not in it (a button
-  // inside would open and close the section too), and outside the details,
-  // which hide all but their summary while closed.
+  // chevron turning as it opens; opened, the controls rise in – adjusted
+  // ones marked, the reset at the bottom.
   return (
-    <div className="relative">
-      <details
-        className="group/fine"
-        onToggle={(event) => setOpen(event.currentTarget.open)}
-      >
-        <summary
-          className={cn(
-            "flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg text-body font-bold text-ink select-none after:ml-2.5 after:h-px after:flex-1 after:bg-border [&::-webkit-details-marker]:hidden",
-            // As high as the reset button beside it (ghost, h-8), and room
-            // for it at the end of the line.
-            changed && "pr-44 max-xs:pr-14"
-          )}
-        >
-          <Chevron open={open} />
-          {t("params.fineTuning")}
-          {/* Closed, it still tells that something differs from the defaults
-          – a shared link with other sizes, say. */}
-          {changed && (
-            <span className="ml-1 rounded-full bg-accent px-2 py-px text-tiny font-bold text-on-accent">
-              {t("params.adjusted")}
-            </span>
-          )}
-        </summary>
-        {/* Shown only while open: its room below too keeps the buttons
+    <details
+      className="group/fine"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg text-body font-bold text-ink select-none [&::-webkit-details-marker]:hidden">
+        <Chevron open={open} />
+        {t("params.fineTuning")}
+        {/* The line across the card, right after the title. Closed, the
+            badge on its start still tells that something differs from the
+            defaults – a shared link with other sizes, say – fading in and
+            out over the line: without it the line runs on, nothing jumps. */}
+        <span className="relative ml-2.5 h-px flex-1 bg-border">
+          <span
+            aria-hidden={!changed}
+            className={cn(
+              "absolute top-1/2 left-0 -translate-y-1/2 rounded-full bg-accent px-2 py-px text-tiny font-bold whitespace-nowrap text-on-accent transition-opacity duration-300 ease-soft",
+              !changed && "opacity-0"
+            )}
+          >
+            {t("params.adjusted")}
+          </span>
+        </span>
+      </summary>
+      {/* Shown only while open: its room below too keeps the buttons
             clear of the last controls. */}
-        <div className="mt-5 mb-5 flex flex-col gap-4 @container group-open/fine:animate-[rise_0.45s_var(--ease-soft)_both]">
-          <div className={grid}>
-            {/* Shapes inside shapes become holes – or, as before, only the
+      <div className="mt-5 mb-5 flex flex-col gap-4 @container group-open/fine:animate-[rise_0.45s_var(--ease-soft)_both]">
+        <div className={grid}>
+          {/* Shapes inside shapes become holes – or, as before, only the
             outside counts. Built like a slider (an empty label line, then
             the checkbox where the track is), so it lines up with the bridge
             width's slider beside it. */}
-            <div className="flex flex-col gap-2 text-body">
-              <span
-                aria-hidden
-                className="flex items-baseline justify-between gap-2"
-              >
-                &nbsp;
-              </span>
-              {/* Like the slider, no height of its own – centred on the line
+          <div className="flex flex-col gap-2 text-body">
+            <span
+              aria-hidden
+              className="flex items-baseline justify-between gap-2"
+            >
+              &nbsp;
+            </span>
+            {/* Like the slider, no height of its own – centred on the line
               where the track runs. */}
-              <Toggle
-                className="h-0"
-                hint={t("params.cutoutsHint")}
-                label={t("params.cutouts")}
-                name="cutouts"
-              />
-            </div>
-            <Idle hint={t("params.bridgeIdle")} idle={!cutouts}>
-              {slider(bridgeField)}
-            </Idle>
+            <Toggle
+              className="h-0"
+              hint={t("params.cutoutsHint")}
+              label={t("params.cutouts")}
+              name="cutouts"
+            />
           </div>
-          <div className={grid}>
-            {fields.map((field) =>
-              // The flange carries the maker's mark: never narrower than it
-              // needs – the slider starts there and shows what is built.
-              field.key === "flangeWidth"
-                ? slider(
-                    { ...field, min: params.wall + SIGNATURE_BAND },
-                    flangeOf(params)
-                  )
-                : slider(field)
-            )}
-            {/* Last: the embossing's height – as high as the walls at most, the
+          <Idle hint={t("params.bridgeIdle")} idle={!cutouts}>
+            {slider(bridgeField)}
+          </Idle>
+        </div>
+        <div className={grid}>
+          {fields.map((field) =>
+            // The flange carries the maker's mark: never narrower than it
+            // needs – the slider starts there and shows what is built.
+            field.key === "flangeWidth"
+              ? slider(
+                  { ...field, min: params.wall + SIGNATURE_BAND },
+                  flangeOf(params),
+                  flangeOf(defaultParams)
+                )
+              : slider(field)
+          )}
+          {/* Last: the embossing's height – as high as the walls at most, the
             slider ends at the blade height and shows what is built. */}
-            <Idle hint={t("params.reliefIdle")} idle={emboss.length === 0}>
-              {slider(
-                { ...reliefField, max: params.bladeHeight },
-                Math.min(params.relief, params.bladeHeight)
-              )}
-            </Idle>
-          </div>
-          {/* At the bottom: mirroring – the cutter is used upside down;
-          mirrored, text on the cookie reads right. */}
+          <Idle hint={t("params.reliefIdle")} idle={emboss.length === 0}>
+            {slider(
+              { ...reliefField, max: params.bladeHeight },
+              Math.min(params.relief, params.bladeHeight),
+              Math.min(defaultParams.relief, defaultParams.bladeHeight)
+            )}
+          </Idle>
+        </div>
+        {/* At the bottom: mirroring – the cutter is used upside down;
+          mirrored, text on the cookie reads right – and, adjusted, back to
+          the defaults beside it. */}
+        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Toggle
             hint={t("params.mirrorHint")}
             label={t("params.mirror")}
             name="mirror"
           />
+          {changed && (
+            <Button
+              className="-mr-2.5"
+              kind="ghost"
+              onClick={resetParams}
+              title={t("params.reset")}
+              type="button"
+            >
+              <CookieIcon
+                className={cookieInButton}
+                icing="#ff5fa8"
+                icon={RotateCcw}
+                roll={-14}
+                size={44}
+              />
+              {t("params.reset")}
+            </Button>
+          )}
         </div>
-      </details>
-      {changed && (
-        <Button
-          className="absolute top-0 right-0"
-          kind="ghost"
-          onClick={resetParams}
-          title={t("params.reset")}
-          type="button"
-        >
-          <CookieIcon
-            className={cookieInButton}
-            icing="#ff5fa8"
-            icon={RotateCcw}
-            roll={-14}
-            size={44}
-          />
-          {/* Narrow, the row has no room for the word – the cookie alone. */}
-          <span className="max-xs:sr-only">{t("params.reset")}</span>
-        </Button>
-      )}
-    </div>
+      </div>
+    </details>
   );
 };
 

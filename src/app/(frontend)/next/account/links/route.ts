@@ -10,7 +10,7 @@ import {
   newCode,
   onlineJar,
 } from "@/account/server";
-import { currentForm } from "@/link-keys";
+import { currentForm, withName } from "@/link-keys";
 import type { Account } from "@/payload-types";
 import { clientIp, rateLimit } from "@/stats/rate-limit";
 
@@ -20,8 +20,9 @@ import { clientIp, rateLimit } from "@/stats/rate-limit";
  * one per model: the same again gets the code there is. PUT: a changed
  * version takes an online cookie's place, short link and all. DELETE: it
  * leaves the account; its short link goes with it, unless another cookie
- * online has the same model. A short link keeps only the model – what reaches the
- * public (`/next/shape/<code>`); the cookie's name stays the account's.
+ * online has the same model. PATCH: an online cookie renamed. A short link
+ * keeps only the model – what reaches the public (`/next/shape/<code>`);
+ * the cookie's name stays the account's.
  */
 export const dynamic = "force-dynamic";
 
@@ -123,6 +124,39 @@ export const PUT = async (request: NextRequest) => {
   );
   await keepJar(payload, account, [{ ...cookie, code }, ...jar]);
   // A new model drops the old picture and draws one anew (short-links.ts).
+  return NextResponse.json({ code });
+};
+
+/**
+ * PATCH: an online cookie renamed – the cookie under its new name and link
+ * (`n`) takes the old one's place in the account, code and all. Only the
+ * name may differ: the short link keeps the model, untouched.
+ */
+export const PATCH = async (request: NextRequest) => {
+  if (!fromThisSite(request)) return failure("Forbidden", 403);
+  if (tooMany(clientIp(request))) return failure("Too many requests", 429);
+  const body = await bodyOf(request);
+  if (!isSavedCookie(body.cookie) || typeof body.replaces !== "string") {
+    return failure("Invalid cookie", 400);
+  }
+  const replaces = currentForm(body.replaces);
+  const hash = currentForm(body.cookie.hash);
+  if (withName(hash, "") !== withName(replaces, "")) {
+    return failure("Not the same creation", 400);
+  }
+  const payload = await getAccountsPayload();
+  const account = await currentAccount(request, payload);
+  if (!account) return failure("Not logged in", 401);
+
+  const all = onlineJar(account);
+  const code = all.find((other) => other.hash === replaces)?.code;
+  if (!code) return failure("Not online", 404);
+  const cookie = { ...body.cookie, hash, code };
+  // In its place; one already under the new name goes.
+  const jar = all.flatMap((other) =>
+    other.hash === replaces ? [cookie] : other.hash === hash ? [] : [other]
+  );
+  await keepJar(payload, account, jar);
   return NextResponse.json({ code });
 };
 

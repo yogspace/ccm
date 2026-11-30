@@ -63,20 +63,55 @@ export const useAreaFit = (refs: Refs) => {
       return `${Math.ceil(fit + padding)}px`;
     };
     /**
-     * The drawing card's height side by side, where the width limits the
-     * area: just area and bars – the window's height would leave room below
-     * them (editor-app.tsx takes the smaller). From the width alone, as --s
-     * works it out, so a taller window still gets a larger area.
+     * The drawing card's height side by side, where it differs from the
+     * window's: just area and bars where the width limits the area – the
+     * window's height would leave room below them – or more where the bars
+     * below need a wider area than the height allows. Worked out for the
+     * room the window gives, as --s would: the arrangement that room shows
+     * decides,
+     * not the one of a card already shortened – else a window grown taller
+     * would keep it. If the area shows the other arrangement, the full room
+     * first, so it can switch.
      */
-    const cardHeight = (chromeW: number, chromeH: number) => {
+    const cardHeight = (chromeW: number, chromeH: number, barsW: number) => {
       if (!desktop.matches || layout.hasAttribute("data-expanded")) return "";
       const rem = px(getComputedStyle(document.documentElement).fontSize);
       const { paddingTop, paddingBottom } = getComputedStyle(card);
+      const padding = px(paddingTop) + px(paddingBottom);
+      // As editor-app.tsx: the window below the masthead, at least 45.25rem.
+      const room =
+        Math.max(window.innerHeight - 8.5 * rem, 45.25 * rem) - padding;
+      const width = px(getComputedStyle(area).width);
+      const beside = width >= 30 * rem && width / room >= 0.88;
+      if (beside !== chromeW > 0.5) return "";
       const side = Math.max(
         12 * rem,
-        Math.min(60 * rem, px(getComputedStyle(area).width) - chromeW)
+        barsW,
+        Math.min(60 * rem, width - chromeW, room - chromeH)
       );
-      return `${Math.ceil(px(paddingTop) + px(paddingBottom) + chromeH + side)}px`;
+      const needed = chromeH + side;
+      return Math.abs(needed - room) > 0.5
+        ? `${Math.ceil(needed + padding)}px`
+        : "";
+    };
+    /**
+     * Below the area, tools and actions share a row: the area is never
+     * narrower than they need side by side – else the grid would widen
+     * past --s and stand out of its card. Beside the area: nothing.
+     */
+    const barsWidth = (chromeW: number) => {
+      if (chromeW > 0.5) return 0;
+      const [tools, actions] = ["tools", "actions"].map((name) =>
+        [...grid.children].find((child) =>
+          getComputedStyle(child).gridArea.startsWith(name)
+        )
+      ) as (HTMLElement | undefined)[];
+      if (!tools || !actions) return 0;
+      return (
+        tools.offsetWidth +
+        actions.offsetWidth +
+        2 * px(getComputedStyle(grid).columnGap)
+      );
     };
     /** Sets the measured sizes; `true` if they changed. */
     const measure = () => {
@@ -88,14 +123,18 @@ export const useAreaFit = (refs: Refs) => {
       const height = `${chromeH.toFixed(2)}px`;
       const fit = cardWidth(chromeW, chromeH);
       const side = `${px(inner.width).toFixed(2)}px`;
-      const tall = cardHeight(chromeW, chromeH);
+      const barsW = barsWidth(chromeW);
+      const bars = `${barsW.toFixed(2)}px`;
+      const tall = cardHeight(chromeW, chromeH, barsW);
       const changed =
         area.style.getPropertyValue("--chrome-w") !== width ||
         area.style.getPropertyValue("--chrome-h") !== height ||
+        area.style.getPropertyValue("--bars-w") !== bars ||
         layout.style.getPropertyValue("--shape-w") !== fit ||
         layout.style.getPropertyValue("--shape-h") !== tall;
       area.style.setProperty("--chrome-w", width);
       area.style.setProperty("--chrome-h", height);
+      area.style.setProperty("--bars-w", bars);
       // The area's size for the cutter card beside it: its view no taller,
       // level with it (editor-app.tsx).
       layout.style.setProperty("--area-size", side);
@@ -115,8 +154,12 @@ export const useAreaFit = (refs: Refs) => {
     observer.observe(stage);
     observer.observe(area);
     observer.observe(layout);
+    // A window only grown taller resizes nothing of a shortened card.
+    const resized = () => measure();
+    window.addEventListener("resize", resized);
     return () => {
       observer.disconnect();
+      window.removeEventListener("resize", resized);
       layout.style.removeProperty("--shape-w");
       layout.style.removeProperty("--shape-h");
       layout.style.removeProperty("--area-size");

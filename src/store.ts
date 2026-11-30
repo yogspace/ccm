@@ -366,6 +366,26 @@ export const saveCookie = () => {
   return hash;
 };
 
+/**
+ * A cookie under another name (account/client.ts `renameCookie`): it takes
+ * the place of the old one – one already under the new link goes. The
+ * creation on screen, if it is this one, is renamed too.
+ */
+export const renameInJar = (hash: string, renamed: SavedCookie) => {
+  const onScreen = currentHash() === hash;
+  store.jar = ref(
+    store.jar.flatMap((cookie) =>
+      cookie.hash === hash
+        ? [renamed]
+        : cookie.hash === renamed.hash
+          ? []
+          : [cookie]
+    )
+  );
+  if (store.lastSaved === hash) store.lastSaved = renamed.hash;
+  if (onScreen) store.name = renamed.name;
+};
+
 /** Eats a cookie: it leaves the bar for good. */
 export const eatCookie = (hash: string) => {
   store.jar = ref(store.jar.filter((cookie) => cookie.hash !== hash));

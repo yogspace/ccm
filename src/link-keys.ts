@@ -39,6 +39,17 @@ export const paramOf = (query: URLSearchParams, key: keyof CutterParams) =>
   query.get(PARAM_KEYS[key]) ?? query.get(key);
 
 /**
+ * The same link under another name (`n`) – emptied, without one – written
+ * as today (currentForm): a cookie renamed in the jar keeps its creation.
+ */
+export const withName = (hash: string, name: string) => {
+  const query = new URLSearchParams(hash.replace(/^#/, ""));
+  query.delete("n");
+  if (name) query.set("n", name);
+  return currentForm(`#${query}`);
+};
+
+/**
  * A link's hash as it is written today: the dimensions under their letters,
  * the drawing as it was. Cookies saved from older links (in the browser, in
  * an account) still match the same creation opened again.

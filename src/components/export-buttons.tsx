@@ -26,6 +26,7 @@ import Button from "./button";
 import CookieIcon from "./cookie-icon";
 import { openDialog } from "./dialog";
 import DownloadDialog, { type Format } from "./download-dialog";
+import NameDialog from "./name-dialog";
 import type { PreviewHandle } from "./preview-3d";
 import RuleHeading from "./rule-heading";
 import { showShareAs } from "./share-creation";
@@ -38,7 +39,8 @@ type Props = {
 
 /**
  * The creation's ways on, each below a line with its word: saved – kept as a
- * cookie, or downloaded: 3MF or STL, picked in a dialog that also names it –
+ * cookie (untitled, a name is asked for first), or downloaded: 3MF or STL,
+ * picked in a dialog that also names it –
  * and shared: as a greeting card or a picture, in the box further down.
  * Every download keeps it as a cookie, too. Logged in to the CMS, one more:
  * all it takes to put the cutter on MakerWorld (export/makerworld.ts).
@@ -53,6 +55,9 @@ const ExportButtons = ({ preview }: Props) => {
   const [downloading, setDownloading] = useState(false);
   const downloadButton = useRef<HTMLButtonElement>(null);
   const downloadDialog = useRef<HTMLDialogElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const nameDialog = useRef<HTMLDialogElement>(null);
+  const [naming, setNaming] = useState(false);
   const admin = useAdmin();
   const cardColors = useCardColors();
   // The button shows the cookie this creation bakes.
@@ -77,6 +82,25 @@ const ExportButtons = ({ preview }: Props) => {
   const keep = (button: HTMLElement | null) => {
     const hash = saveCookie();
     if (hash && button) launchCookie(launchSpot(button), hash);
+  };
+
+  /** Kept as a cookie from its button – the button says so a moment. */
+  const saveAsCookie = (button: HTMLElement | null) => {
+    keep(button);
+    setSaved(true);
+    trackEvent("cookie-saved");
+  };
+
+  /**
+   * Untitled, it is asked for a name first (empty is fine too) – given to
+   * the creation, so the cookie and the editor carry it.
+   */
+  const saveNamed = (typed: string) => {
+    if (typed.trim()) setName(typed.trim());
+    // Closed first: the cookie flies from the button, not from behind it.
+    nameDialog.current?.close();
+    saveAsCookie(saveButton.current);
+    return true;
   };
 
   /**
@@ -164,10 +188,13 @@ const ExportButtons = ({ preview }: Props) => {
         <Button
           disabled={!mesh}
           onClick={(event) => {
-            keep(event.currentTarget);
-            setSaved(true);
-            trackEvent("cookie-saved");
+            if (store.name.trim()) saveAsCookie(event.currentTarget);
+            else {
+              setNaming(true);
+              openDialog(nameDialog);
+            }
           }}
+          ref={saveButton}
           title={t("jar.saveHint")}
           type="button"
         >
@@ -245,6 +272,15 @@ const ExportButtons = ({ preview }: Props) => {
           {t("export.asPicture")}
         </Button>
       </div>
+      <NameDialog
+        action={t("jar.nameSave")}
+        name=""
+        onClose={() => setNaming(false)}
+        onSubmit={saveNamed}
+        open={naming}
+        ref={nameDialog}
+        title={t("jar.nameAsk")}
+      />
       <DownloadDialog
         name={name}
         onClose={() => setDownloading(false)}

@@ -4,6 +4,7 @@ import {
   CloudOff,
   KeyRound,
   Link2,
+  Pencil,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -15,6 +16,7 @@ import {
   eatEverywhere,
   type OnlineResult,
   putOnline,
+  renameCookie,
   replacedBy,
   replaceOnline,
   takeBack,
@@ -26,6 +28,8 @@ import { openAccount } from "./account-dialog";
 import Button from "./button";
 import { CookieFlight, Crumbs } from "./cookie-fx";
 import CookieIcon from "./cookie-icon";
+import { openDialog } from "./dialog";
+import NameDialog from "./name-dialog";
 import { cookieInButton, cookieInIconButton, menu, menuItem } from "./styles";
 
 /** How long (ms) a fresh cookie is announced. */
@@ -60,7 +64,8 @@ type Prompt = { kind: "ask" | "replace" | "back" | "eat"; hash: string };
  *
  * Each cookie is offline – on this device only – or online
  * (account/client.ts); its cloud says which. A click on a cookie asks what
- * to do: open it, put it online or take it offline, eat it. Online, it is in the
+ * to do: open it, rename it (online too), put it online or take it offline,
+ * eat it. Online, it is in the
  * account, on every device, and its link is short; taken offline (asked
  * first: its short link goes) it is on this device only again.
  * Saving asks whether to put it online. The first one online makes the
@@ -118,6 +123,25 @@ const CookieBar = () => {
     }
   };
   const inMenu = chosen ? jar.find(({ hash }) => hash === chosen) : undefined;
+
+  // Renaming one (its hash): asked in a dialog – online, the account too.
+  const renameDialog = useRef<HTMLDialogElement>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameFailed, setRenameFailed] = useState(false);
+  const renamed = renaming
+    ? jar.find(({ hash }) => hash === renaming)
+    : undefined;
+  const rename = async (name: string) => {
+    if (!renaming) return true;
+    const result = await renameCookie(renaming, name);
+    if (result === "login") {
+      renameDialog.current?.close();
+      openAccount();
+      return true;
+    }
+    setRenameFailed(result !== "ok");
+    return result === "ok";
+  };
 
   // Just saved, offline: online too? Asked with every save – changed from
   // an online cookie: its short link to this version, or a new cookie?
@@ -528,8 +552,8 @@ const CookieBar = () => {
           </motion.div>
         )}
       </AnimatePresence>
-      {/* What to do with a cookie: open it, put it online or take it
-          offline, eat it. Logged out, putting it online leads to the account
+      {/* What to do with a cookie: open it, rename it, put it online or take
+          it offline, eat it. Logged out, putting it online leads to the account
           first; eating one online asks first. */}
       <div
         className={cn(
@@ -570,6 +594,26 @@ const CookieBar = () => {
                 size={40}
               />
               {t("jar.openIt")}
+            </Button>
+            <Button
+              className={menuItem}
+              onClick={() => {
+                closeMenu();
+                setRenameFailed(false);
+                setRenaming(inMenu.hash);
+                openDialog(renameDialog);
+              }}
+              role="menuitem"
+              type="button"
+            >
+              <CookieIcon
+                className={cookieInButton}
+                icing="#ffc31f"
+                icon={Pencil}
+                roll={-10}
+                size={40}
+              />
+              {t("jar.rename")}
             </Button>
             {inMenu.code ? (
               <Button
@@ -633,6 +677,16 @@ const CookieBar = () => {
           </>
         )}
       </div>
+      <NameDialog
+        action={t("jar.renameYes")}
+        name={renamed?.name ?? ""}
+        note={renameFailed ? t("account.failed") : undefined}
+        onClose={() => setRenaming(null)}
+        onSubmit={rename}
+        open={renaming !== null}
+        ref={renameDialog}
+        title={t("jar.renameTitle")}
+      />
       {flight && flying && (
         <CookieFlight
           from={flight.from}
