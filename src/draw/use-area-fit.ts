@@ -83,16 +83,15 @@ export const useAreaFit = (refs: Refs) => {
         Math.max(window.innerHeight - 8.5 * rem, 45.25 * rem) - padding;
       const width = px(getComputedStyle(area).width);
       const beside = width >= 30 * rem && width / room >= 0.88;
-      if (beside !== chromeW > 0.5) return "";
+      // Always set once measured: the guess in editor-app.tsx is only for
+      // the page from the server.
+      if (beside !== chromeW > 0.5) return `${Math.ceil(room + padding)}px`;
       const side = Math.max(
         12 * rem,
         barsW,
         Math.min(60 * rem, width - chromeW, room - chromeH)
       );
-      const needed = chromeH + side;
-      return Math.abs(needed - room) > 0.5
-        ? `${Math.ceil(needed + padding)}px`
-        : "";
+      return `${Math.ceil(chromeH + side + padding)}px`;
     };
     /**
      * Below the area, tools and actions share a row: the area is never

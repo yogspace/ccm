@@ -81,11 +81,13 @@ const DrawTemplates = ({ onInsert, onImport }: Props) => {
         {t("draw.presets")}
       </RuleHeading>
       {/* One row, swiped sideways: where more cards hide, the row fades out
-          at that edge. Beside the area a column, without fading. */}
+          at that edge – as tall as its cards even without any, so the bars'
+          height is known before they load (use-area-fit.ts). Beside the
+          area a column, without fading. */}
       {/* biome-ignore lint/a11y/useSemanticElements: a group of buttons, not a form */}
       <div
         aria-label={t("draw.presets")}
-        className="flex min-w-0 snap-x gap-2.5 self-stretch overflow-x-auto overscroll-x-contain py-0.5 [mask-image:linear-gradient(to_right,transparent,#000_var(--fade-start),#000_calc(100%-var(--fade-end)),transparent)] scrollbar-none *:flex-none *:snap-start beside:min-h-0 beside:flex-1 beside:snap-y beside:flex-col beside:items-center beside:overflow-x-hidden beside:overflow-y-auto beside:[mask-image:none]"
+        className="flex min-h-[3.25rem] min-w-0 snap-x gap-2.5 self-stretch overflow-x-auto overscroll-x-contain py-0.5 [mask-image:linear-gradient(to_right,transparent,#000_var(--fade-start),#000_calc(100%-var(--fade-end)),transparent)] scrollbar-none *:flex-none *:snap-start beside:min-h-0 beside:flex-1 beside:snap-y beside:flex-col beside:items-center beside:overflow-x-hidden beside:overflow-y-auto beside:[mask-image:none]"
         onScroll={measure}
         ref={rowRef}
         role="group"

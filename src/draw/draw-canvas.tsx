@@ -271,10 +271,10 @@ const DrawCanvas = () => {
           only (also enlarged): only there does the container know its
           height. There it is as wide as the area (--s): the card's room
           minus what the bars beside (--chrome-w) and below (--chrome-h)
-          need, both measured – the fallbacks only apply until the first
-          measurement. */}
+          need, both measured – the fallbacks, what they measure on desktop,
+          only apply until the first measurement. */}
       <div
-        className="draw-grid grid w-(--s,auto) grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 [grid-template-areas:'head_head_head'_'stage_stage_stage'_'tools_._actions'_'options_options_options'_'templates_templates_templates'] md:[--s:max(12rem,var(--bars-w,0px),min(60rem,100cqw-var(--chrome-w,0px),100cqh-var(--chrome-h,8rem)))] @max-[34rem]/draw:gap-x-3 beside:w-auto beside:grid-cols-[--spacing(12)_var(--s)_--spacing(12)] beside:grid-rows-[auto_var(--s)_auto] beside:gap-x-3 beside:gap-y-4 beside:[grid-template-areas:'._head_.'_'tools_stage_templates'_'._options_.']"
+        className="draw-grid grid w-(--s,auto) grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 [grid-template-areas:'head_head_head'_'stage_stage_stage'_'tools_._actions'_'options_options_options'_'templates_templates_templates'] md:[--s:max(12rem,var(--bars-w,var(--bars-guess,22.15rem)),min(60rem,100cqw-var(--chrome-w,0px),100cqh-var(--chrome-h,23.95rem)))] md:beside:[--s:max(12rem,min(60rem,100cqw-var(--chrome-w,7.5rem),100cqh-var(--chrome-h,10.85rem)))] @max-[34rem]/draw:gap-x-3 beside:w-auto beside:grid-cols-[--spacing(12)_var(--s)_--spacing(12)] beside:grid-rows-[auto_var(--s)_auto] beside:gap-x-3 beside:gap-y-4 beside:[grid-template-areas:'._head_.'_'tools_stage_templates'_'._options_.']"
         ref={gridRef}
       >
         <ShapeHead />

@@ -94,10 +94,15 @@ const BrushOptions = ({
               options={(["cut", "emboss"] as const).map((value) => ({
                 value,
                 title: t(HINT[value]),
-                // Embossing in its ink's pink – as it draws on the area.
+                // Muted as “Cut out”, its ink's pink when hovered or chosen.
                 label:
                   value === "emboss" ? (
-                    <span style={{ color: EMBOSS_INK }}>{t(LABEL[value])}</span>
+                    <span
+                      className="transition-colors in-aria-pressed:text-(--emboss) in-[button:hover]:text-(--emboss)"
+                      style={{ "--emboss": EMBOSS_INK } as CSSProperties}
+                    >
+                      {t(LABEL[value])}
+                    </span>
                   ) : (
                     t(LABEL[value])
                   ),
