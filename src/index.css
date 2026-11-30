@@ -104,6 +104,90 @@
   @container draw (aspect-ratio >= 0.88) and (width >= 30rem)
 );
 
+/* The editor side by side, until draw/use-area-fit.ts has measured (the
+   server's page): what it then sets, guessed the same way, so nothing jumps
+   (editor-app.tsx). The room: half the row and the window below the
+   masthead (at least 45.25rem), minus the card's padding. Below the area the
+   bars take 23.95rem in height and at least 22.15rem in width (19.8rem where
+   the card is narrower than 34rem and their gaps shrink); beside it 7.5rem
+   across and 10.85rem in height. Which way, as use-area-fit.ts decides: the
+   room at least 30rem wide and 0.88 times as wide as high – --beside is far
+   above zero then, far below otherwise, and clamp() switches between the
+   two guesses with it. */
+@media (width >= 56rem) {
+  .editor-layout:not([data-expanded]) {
+    --room-w: calc((min(100vw, 90rem) - 6.5rem) / 2 - 3.5rem);
+    --room-h: calc(max(100dvh - 8.5rem, 45.25rem) - 3.25rem);
+    --beside: calc(
+      min(var(--room-w) - 30rem, var(--room-w) - 0.88 * var(--room-h)) *
+      1000
+    );
+    --bars-guess: calc(
+      22.15rem -
+      clamp(0rem, (34rem - var(--room-w)) * 1000, 2.35rem)
+    );
+    --area-below: max(
+      12rem,
+      var(--bars-guess),
+      min(60rem, var(--room-w), var(--room-h) - 23.95rem)
+    );
+    --area-beside: max(
+      12rem,
+      min(60rem, var(--room-w) - 7.5rem, var(--room-h) - 10.85rem)
+    );
+    --width-below: calc(
+      min(var(--room-w), max(var(--area-below), 34rem)) +
+      3.5rem
+    );
+    --width-beside: calc(
+      min(var(--room-w), max(var(--area-beside) + 7.5rem, 34rem)) +
+      3.5rem
+    );
+    --height-below: calc(var(--area-below) + 27.2rem);
+    --height-beside: calc(var(--area-beside) + 14.1rem);
+    /* below + (beside − below), the difference's sign taken apart. */
+    --area-guess: calc(
+      var(--area-below) +
+      clamp(
+        0rem,
+        var(--beside),
+        max(0rem, var(--area-beside) - var(--area-below))
+      ) -
+      clamp(
+        0rem,
+        var(--beside),
+        max(0rem, var(--area-below) - var(--area-beside))
+      )
+    );
+    --shape-w-guess: calc(
+      var(--width-below) +
+      clamp(
+        0rem,
+        var(--beside),
+        max(0rem, var(--width-beside) - var(--width-below))
+      ) -
+      clamp(
+        0rem,
+        var(--beside),
+        max(0rem, var(--width-below) - var(--width-beside))
+      )
+    );
+    --shape-h-guess: calc(
+      var(--height-below) +
+      clamp(
+        0rem,
+        var(--beside),
+        max(0rem, var(--height-beside) - var(--height-below))
+      ) -
+      clamp(
+        0rem,
+        var(--beside),
+        max(0rem, var(--height-below) - var(--height-beside))
+      )
+    );
+  }
+}
+
 /* The bars below the drawing area – tools on the left, undo & clear on the
    right – side by side need about 310px, with the line tool's “finish” 355px:
    more than a phone's area is wide. There they scale down (zoom, so the row

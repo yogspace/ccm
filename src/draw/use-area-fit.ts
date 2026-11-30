@@ -40,58 +40,68 @@ export const useAreaFit = (refs: Refs) => {
     if (!area || !grid || !stage || !card || !layout) return;
     const desktop = window.matchMedia("(width >= 56rem)");
     const px = (value: string) => Number.parseFloat(value);
-    /** The drawing card's width side by side – empty: half the row. */
+    /**
+     * The room side by side, as the window gives it: half the row's width,
+     * and the window's height below the masthead (at least 45.25rem, as in
+     * editor-app.tsx) – each minus the card's padding. Whether the bars sit
+     * beside the area is decided by it, as the `beside` variant would
+     * (index.css), not by the card as it is fitted now – a fitted card
+     * would keep whichever it shows, and a window grown taller its size.
+     */
+    const roomOf = () => {
+      const rem = px(getComputedStyle(document.documentElement).fontSize);
+      const style = getComputedStyle(card);
+      const padX = px(style.paddingLeft) + px(style.paddingRight);
+      const padY = px(style.paddingTop) + px(style.paddingBottom);
+      const width =
+        (layout.clientWidth - px(getComputedStyle(layout).columnGap)) / 2 -
+        padX;
+      const height =
+        Math.max(window.innerHeight - 8.5 * rem, 45.25 * rem) - padY;
+      const beside = width >= 30 * rem && width / height >= 0.88;
+      return { rem, padX, padY, width, height, beside };
+    };
+    /**
+     * The drawing card's width side by side: only as wide as area and bars
+     * need. If the area shows the other arrangement, half the row first, so
+     * it can switch.
+     */
     const cardWidth = (chromeW: number, chromeH: number) => {
       if (!desktop.matches || layout.hasAttribute("data-expanded")) return "";
-      const rem = px(getComputedStyle(document.documentElement).fontSize);
-      const { paddingLeft, paddingRight } = getComputedStyle(card);
-      const padding = px(paddingLeft) + px(paddingRight);
-      const room =
-        (layout.clientWidth - px(getComputedStyle(layout).columnGap)) / 2 -
-        padding;
-      const height = area.clientHeight;
-      const beside = room >= 30 * rem && room / height >= 0.88;
-      if (beside !== chromeW > 0.5) return "";
+      const room = roomOf();
+      if (room.beside !== chromeW > 0.5) {
+        return `${Math.ceil(room.width + room.padX)}px`;
+      }
       // As --s works it out (the area's grid, draw-canvas.tsx) – but at least
       // as wide as the bars below need to stay in one row (the 34rem query):
       // wrapped, they would take height from the area.
       const side = Math.max(
-        12 * rem,
-        Math.min(60 * rem, room - chromeW, height - chromeH)
+        12 * room.rem,
+        Math.min(60 * room.rem, room.width - chromeW, room.height - chromeH)
       );
-      const fit = Math.min(room, Math.max(side + chromeW, 34 * rem));
-      return `${Math.ceil(fit + padding)}px`;
+      const fit = Math.min(room.width, Math.max(side + chromeW, 34 * room.rem));
+      return `${Math.ceil(fit + room.padX)}px`;
     };
     /**
-     * The drawing card's height side by side, where it differs from the
-     * window's: just area and bars where the width limits the area – the
-     * window's height would leave room below them – or more where the bars
-     * below need a wider area than the height allows. Worked out for the
-     * room the window gives, as --s would: the arrangement that room shows
-     * decides,
-     * not the one of a card already shortened – else a window grown taller
-     * would keep it. If the area shows the other arrangement, the full room
-     * first, so it can switch.
+     * The drawing card's height side by side: what area and bars need – just
+     * that where the width limits the area (the window's height would leave
+     * room below them), more where the bars below need a wider area than
+     * the height allows. If the area shows the other arrangement, the full
+     * room first, so it can switch.
      */
     const cardHeight = (chromeW: number, chromeH: number, barsW: number) => {
       if (!desktop.matches || layout.hasAttribute("data-expanded")) return "";
-      const rem = px(getComputedStyle(document.documentElement).fontSize);
-      const { paddingTop, paddingBottom } = getComputedStyle(card);
-      const padding = px(paddingTop) + px(paddingBottom);
-      // As editor-app.tsx: the window below the masthead, at least 45.25rem.
-      const room =
-        Math.max(window.innerHeight - 8.5 * rem, 45.25 * rem) - padding;
+      const room = roomOf();
+      if (room.beside !== chromeW > 0.5) {
+        return `${Math.ceil(room.height + room.padY)}px`;
+      }
       const width = px(getComputedStyle(area).width);
-      const beside = width >= 30 * rem && width / room >= 0.88;
-      // Always set once measured: the guess in editor-app.tsx is only for
-      // the page from the server.
-      if (beside !== chromeW > 0.5) return `${Math.ceil(room + padding)}px`;
       const side = Math.max(
-        12 * rem,
+        12 * room.rem,
         barsW,
-        Math.min(60 * rem, width - chromeW, room - chromeH)
+        Math.min(60 * room.rem, width - chromeW, room.height - chromeH)
       );
-      return `${Math.ceil(chromeH + side + padding)}px`;
+      return `${Math.ceil(chromeH + side + room.padY)}px`;
     };
     /**
      * Below the area, tools and actions share a row: the area is never

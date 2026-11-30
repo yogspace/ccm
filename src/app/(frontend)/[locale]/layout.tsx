@@ -45,7 +45,10 @@ const LocaleLayout = async ({ children, params }: Props) => {
           type="font/woff2"
         />
       </head>
-      <body>{children}</body>
+      {/* Browser extensions mark the body before React takes over (e.g.
+          ColorZilla's `cz-shortcut-listen`) – its own attributes only, not
+          what is inside, are left out of the hydration check. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 };

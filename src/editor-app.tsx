@@ -60,15 +60,11 @@ const App = () => {
           cutter card takes the rest. Enlarged: drawing across the full width,
           the preview below. Narrow: stacked, areas as wide as possible –
           scrolling is fine here. Until the drawing area is measured (the
-          server's page), main guesses what use-area-fit.ts then sets, the
-          same way: the area (--area-guess, as --s with the bars below it –
-          23.95rem high, at least 22.15rem wide, 19.8rem where the card is
-          narrower than 34rem and their gaps shrink – and the card's padding),
-          the drawing card's width (--shape-w-guess) and height – so nothing
-          jumps once it is. A window wide and short enough for the bars
-          beside the area is not guessed. */}
+          server's page), `editor-layout` (index.css) guesses what
+          use-area-fit.ts then sets, the same way – the area, the drawing
+          card's width and height – so nothing jumps once it is. */}
       <main
-        className="relative z-1 grid grid-cols-[minmax(0,var(--shape-w,var(--shape-w-guess,1fr)))_minmax(0,1fr)] items-stretch gap-6 [--stage-size:min(100%,max(24rem,calc(100dvh-23rem)))] md:not-data-expanded:[--col-guess:calc((min(100vw,90rem)-6.5rem)/2-3.5rem)] md:not-data-expanded:[--bars-guess:calc(22.15rem-clamp(0rem,(34rem-var(--col-guess))*1000,2.35rem))] md:not-data-expanded:[--area-guess:max(12rem,var(--bars-guess),min(60rem,var(--col-guess),calc(max(100dvh-8.5rem,45.25rem)-27.2rem)))] md:not-data-expanded:[--shape-w-guess:calc(min(var(--col-guess),max(var(--area-guess),34rem))+3.5rem)] data-expanded:grid-cols-1 md:data-expanded:[--stage-size:min(100%,60rem)] max-md:grid-cols-1 max-md:[--stage-size:100%]"
+        className="editor-layout relative z-1 grid grid-cols-[minmax(0,var(--shape-w,var(--shape-w-guess,1fr)))_minmax(0,1fr)] items-stretch gap-6 [--stage-size:min(100%,max(24rem,calc(100dvh-23rem)))] data-expanded:grid-cols-1 md:data-expanded:[--stage-size:min(100%,60rem)] max-md:grid-cols-1 max-md:[--stage-size:100%]"
         data-expanded={expanded || undefined}
       >
         {/* Its head is a row of the drawing area's grid (draw/draw-canvas.tsx).
@@ -79,7 +75,7 @@ const App = () => {
             (--shape-h, use-area-fit.ts), guessed until then. Opening the fine tuning grows the cutter card
             alone, and the drawing area, sized by this card (container units
             need its height fixed), stays as it is. */}
-        <Card className="[view-transition-name:shape-card] md:not-in-data-expanded:h-[var(--shape-h,calc(27.2rem+var(--area-guess)))] md:not-in-data-expanded:self-start">
+        <Card className="[view-transition-name:shape-card] md:not-in-data-expanded:h-[var(--shape-h,var(--shape-h-guess))] md:not-in-data-expanded:self-start">
           <DrawCanvas />
           <ErrorPopup />
         </Card>
