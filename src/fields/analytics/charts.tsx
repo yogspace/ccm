@@ -1261,7 +1261,9 @@ export const DeviceColumns = ({
   const desktop = entries.filter((e) => !mobile.includes(e));
   const max = Math.max(1, ...entries.map((entry) => entry.value));
   const column = (title: string, list: BarEntry[]) => (
-    <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
+    <div
+      style={{ alignContent: "start", display: "grid", gap: 8, minWidth: 0 }}
+    >
       <span style={{ color: MUTED, fontSize: 12, fontWeight: 600 }}>
         {title}{" "}
         <span style={{ fontWeight: 400 }}>
