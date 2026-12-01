@@ -914,6 +914,9 @@ export const BarList = ({
         style={{
           display: "grid",
           gap: 10,
+          // As wide as the card, not as the longest name with its tag: the
+          // name is cut off (…) instead of the bars running out of the card.
+          gridTemplateColumns: "minmax(0, 1fr)",
           listStyle: "none",
           margin: 0,
           padding: 0,
