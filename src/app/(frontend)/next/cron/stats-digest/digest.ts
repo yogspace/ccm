@@ -3,7 +3,8 @@ import { accountTitle } from "@/account/labels";
 import { ACTION_NAMES, actionLabel, HIGHLIGHTS } from "@/stats/actions";
 import { LOCALE, SITE_NAME, TIME_ZONE, TRACKING } from "@/stats/config";
 import { atlasKey, countryName, languageName } from "@/stats/country-codes";
-import { type JourneyRow, journeysOf } from "@/stats/journeys";
+import { funnelOf } from "@/stats/funnel";
+import { type Journey, type JourneyRow, journeysOf } from "@/stats/journeys";
 import { pageParts, pathLabel } from "@/stats/page-names";
 import { tally } from "@/stats/tally";
 import { deviceProfile } from "@/stats/visit-matrix";
@@ -16,10 +17,12 @@ import {
   sparkPng,
   viewsChartPng,
 } from "./chart-image";
+import { type CutterAction, reportCutters } from "./cutters";
 import {
   compare,
   deviceClassName,
   deviceParts,
+  type FunnelStep,
   pageRingParts,
   type RecentVisitor,
   renderReportHtml,
@@ -189,14 +192,43 @@ export const buildDigest = async (
   const visitorsDelta =
     visitorsBefore > 0 ? compare(visitorCount, visitorsBefore) : null;
 
-  // The latest visitors with their path – who came, from where, which way.
-  // Logged-in ones by their account's label, as in the admin (only accounts
-  // still there).
+  // ── Cutters, templates, the funnel ────────────────────────────────────────
+  // As the admin counts them: by visit, a cutter by its shape's fingerprint.
+  const cutterActions = actions as unknown as CutterAction[];
+  const cutters = await reportCutters(payload, cutterActions);
+  const visitIds = new Set(
+    tracked.map((row) => row.visit).filter((id): id is string => Boolean(id))
+  );
+  const reached = funnelOf(visitIds, cutterActions);
+  const funnel: FunnelStep[] | null =
+    TRACKING.visits && reached.visited
+      ? [
+          { name: "Besucht", value: reached.visited },
+          { name: "Am Ausstecher gearbeitet", value: reached.worked },
+          { name: "Behalten", value: reached.kept },
+          { name: "Heruntergeladen", value: reached.downloaded },
+          { name: "Geteilt", value: reached.shared },
+        ]
+      : null;
+  // Each visit's actions in order – for the visitors' trails.
+  const byVisit = new Map<string, CutterAction[]>();
+  for (const action of [...cutterActions].sort(
+    (a, b) =>
+      new Date(a.createdAt ?? 0).getTime() -
+      new Date(b.createdAt ?? 0).getTime()
+  )) {
+    if (!action.visit) continue;
+    byVisit.set(action.visit, [...(byVisit.get(action.visit) ?? []), action]);
+  }
+
+  // The latest visitors with their path – who came, from where, which way,
+  // what they did. Logged-in ones by their account's label, as in the admin
+  // (only accounts still there – a visit linked to one gone meanwhile counts
+  // as anonymous).
   const known = (value: string | null) =>
     value && value !== "unknown" ? value : null;
-  const recent = journeys.slice(0, RECENT_VISITORS);
   const accountIds = [
-    ...new Set(recent.map((j) => j.account).filter(Boolean)),
+    ...new Set(journeys.map((j) => j.account).filter(Boolean)),
   ] as string[];
   const accountNames = new Map(
     accountIds.length
@@ -212,8 +244,59 @@ export const buildDigest = async (
         ).docs.map((a) => [String(a.id), accountTitle(a.label, a.id)])
       : []
   );
-  const recentVisitors: RecentVisitor[] = recent.map((j) => {
+  // One row per account – its latest visit standing for all of them, on
+  // every device; anonymous visits one row each. As the admin's Visitors.
+  const groups = new Map<string, Journey[]>();
+  const visitorRows: Journey[][] = [];
+  for (const journey of journeys) {
+    const account =
+      journey.account && accountNames.has(journey.account)
+        ? journey.account
+        : null;
+    const group = account ? groups.get(account) : undefined;
+    if (group) {
+      group.push(journey);
+      continue;
+    }
+    const row = [journey];
+    if (account) groups.set(account, row);
+    visitorRows.push(row);
+  }
+  const recent = visitorRows.slice(0, RECENT_VISITORS);
+  const deviceLine = (j: Journey) =>
+    [
+      j.deviceClass ? deviceClassName(j.deviceClass) : null,
+      // “unknown”: a client without a readable user agent – says nothing.
+      known(j.os),
+      known(j.browser),
+      !j.source || j.source === "—" || j.source === "internal"
+        ? null
+        : j.source === "direct"
+          ? "direkt"
+          : `von ${j.source}`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const accountLine = (group: Journey[]) => {
+    const devices = new Set(group.map((j) => j.device)).size;
+    const [latest] = group;
+    return [
+      `${group.length} Besuche`,
+      `${devices} ${devices === 1 ? "Gerät" : "Geräte"}`,
+      latest.source && latest.source !== "—" && latest.source !== "internal"
+        ? latest.source === "direct"
+          ? "zuletzt direkt"
+          : `zuletzt von ${latest.source}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
+  const recentVisitors: RecentVisitor[] = recent.map((group) => {
+    const [j] = group;
     const accountName = j.account ? accountNames.get(j.account) : undefined;
+    const path =
+      j.pages.slice(0, 6).join(" → ") + (j.pages.length > 6 ? " → …" : "");
     return {
       when: new Date(j.start)
         .toLocaleString(LOCALE, {
@@ -231,21 +314,12 @@ export const buildDigest = async (
       place: j.country
         ? `${countryFlag(j.country)} ${countryName(j.country, LOCALE)}`.trim()
         : "",
-      device: [
-        j.deviceClass ? deviceClassName(j.deviceClass) : null,
-        // “unknown”: a client without a readable user agent – says nothing.
-        known(j.os),
-        known(j.browser),
-        !j.source || j.source === "—" || j.source === "internal"
-          ? null
-          : j.source === "direct"
-            ? "direkt"
-            : `von ${j.source}`,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      path:
-        j.pages.slice(0, 6).join(" → ") + (j.pages.length > 6 ? " → …" : ""),
+      device: group.length > 1 ? accountLine(group) : deviceLine(j),
+      path: group.length > 1 ? `zuletzt: ${path}` : path,
+      trail:
+        cutters.trail(
+          [...group].reverse().flatMap((visit) => byVisit.get(visit.key) ?? [])
+        ) || undefined,
     };
   });
 
@@ -325,19 +399,67 @@ export const buildDigest = async (
           ),
         ]
       : []),
+    ...(funnel
+      ? [
+          "",
+          "Vom Besuch zum Ausstecher (Besuche, Anteil am Schritt davor):",
+          funnel
+            .map((step, i) => {
+              const before = funnel[i - 1]?.value ?? 0;
+              const share =
+                i > 0 && before > 0
+                  ? `${Math.round((step.value / before) * 100)} %`
+                  : "";
+              return `  ${step.value.toString().padStart(5)}  ${share.padStart(5)}  ${step.name}`;
+            })
+            .join("\n"),
+        ]
+      : []),
+    ...(cutters.top.length
+      ? [
+          "",
+          "Ausstecher (Besuche: geöffnet · geladen · Quote):",
+          cutters.top
+            .map((c) => {
+              const rate = c.opened
+                ? `${Math.round((c.downloaded / c.opened) * 100)} %`
+                : "–";
+              return `  ${c.opened.toString().padStart(5)}  ${c.downloaded.toString().padStart(5)}  ${rate.padStart(5)}  ${c.name} (${c.kind})`;
+            })
+            .join("\n"),
+          ...(cutters.more > 0
+            ? [`  + ${cutters.more} weitere im Admin unter Analytics → Cutters`]
+            : []),
+          ...(cutters.once > 0
+            ? [
+                `  ${cutters.once} eigene ${cutters.once === 1 ? "Zeichnung" : "Zeichnungen"} nur in einem Besuch – gezählt, nicht gelistet`,
+              ]
+            : []),
+        ]
+      : []),
+    ...(cutters.templates.length
+      ? [
+          "",
+          "Vorlagen (Besuche, die sie eingefügt haben):",
+          textList(
+            cutters.templates,
+            cutters.templates.reduce((sum, [, n]) => sum + n, 0)
+          ),
+        ]
+      : []),
     ...(recentVisitors.length
       ? [
           "",
-          "Letzte Besucher (Namen erfunden):",
+          "Letzte Besucher (Namen erfunden, ein Konto eine Zeile):",
           recentVisitors
             .map(
               (v) =>
-                `  ${v.when}  ${v.name}${v.account ? " · Konto" : ""}${v.place ? ` · ${v.place}` : ""}${v.device ? ` · ${v.device}` : ""}\n    ${v.path}`
+                `  ${v.when}  ${v.name}${v.account ? " · Konto" : ""}${v.place ? ` · ${v.place}` : ""}${v.device ? ` · ${v.device}` : ""}${v.trail ? `\n    ${v.trail}` : ""}\n    ${v.path}`
             )
             .join("\n"),
-          ...(visitorCount > recentVisitors.length
+          ...(visitorRows.length > recentVisitors.length
             ? [
-                `  + ${visitorCount - recentVisitors.length} weitere – alle im Admin unter Analytics → Visitors`,
+                `  + ${visitorRows.length - recentVisitors.length} weitere – alle im Admin unter Analytics → Visitors`,
               ]
             : []),
         ]
@@ -409,9 +531,13 @@ export const buildDigest = async (
       highlightSparks[i],
     ]),
   ];
-  const inline = files.flatMap(([filename, contentId, content]) =>
-    content ? [{ filename, contentId, content }] : []
-  );
+  const inline = [
+    ...files.flatMap(([filename, contentId, content]) =>
+      content ? [{ filename, contentId, content }] : []
+    ),
+    // The cutters' pictures – short links are the admin's only, never a URL.
+    ...cutters.files,
+  ];
 
   // Row 1: how many – with their course. Row 2: what and how. As in the
   // admin's Overview, each group in full rows of three.
@@ -490,8 +616,13 @@ export const buildDigest = async (
     pagesImage: pagesRing ? "cid:pages-ring" : undefined,
     sources: bySource,
     actions: actionList,
+    funnel,
+    cutters: cutters.top.length
+      ? { top: cutters.top, more: cutters.more, once: cutters.once }
+      : null,
+    templates: cutters.templates,
     recentVisitors,
-    moreVisitors: Math.max(0, visitorCount - recentVisitors.length),
+    moreVisitors: Math.max(0, visitorRows.length - recentVisitors.length),
     origin: located.length
       ? {
           countries,

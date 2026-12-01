@@ -2,6 +2,7 @@
 
 import { LOCALE } from "../../stats/config";
 import { countryName } from "../../stats/country-codes";
+import { FUNNEL } from "../../stats/funnel";
 import { type Journey, journeysOf } from "../../stats/journeys";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
@@ -10,7 +11,6 @@ import { countryFlag } from "../../stats/visit-name";
 import { BarList, DeviceColumns, InlineCounts } from "./charts";
 import { useAnalytics } from "./data";
 import { cutterKey, visitKey } from "./filters";
-import { FUNNEL } from "./insights";
 import { fmt, MUTED } from "./parts";
 import { cutterLabel } from "./range";
 import { sourceIcon } from "./source-icons";

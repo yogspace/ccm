@@ -185,27 +185,3 @@ export const Funnel = ({ steps }: { steps: FunnelStep[] }) => {
     </div>
   );
 };
-
-/** The funnel's steps – which action names make a visit reach each. */
-export const FUNNEL = {
-  worked: new Set([
-    "cutter-opened",
-    "drawing-started",
-    "template",
-    "svg-import",
-  ]),
-  kept: new Set([
-    "cookie-saved",
-    "download-3mf",
-    "download-stl",
-    "card-download-3mf",
-    "card-download-stl",
-  ]),
-  downloaded: new Set([
-    "download-3mf",
-    "download-stl",
-    "card-download-3mf",
-    "card-download-stl",
-  ]),
-  shared: new Set(["share-link", "share-image", "save-image", "card-created"]),
-};

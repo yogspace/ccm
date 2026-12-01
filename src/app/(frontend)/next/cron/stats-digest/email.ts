@@ -351,25 +351,128 @@ const barHtml = (pct: number, color: string, h: number) =>
 
 /**
  * Ranking as bars from one baseline, the number and the share beside –
- * like the admin's lists.
+ * like the admin's lists. Three rows or fewer need no bars: then plain rows
+ * between hairlines.
  */
-const rankList = (entries: [string, number, string?][], limit = 8) => {
+const rankList = (
+  entries: [string, number, string?][],
+  limit = 8,
+  bars = entries.length > 3
+) => {
   if (!entries.length) {
     return `<div style="color:${C.muted};font-size:12px;">Nichts im Zeitraum.</div>`;
   }
   const max = Math.max(...entries.map(([, n]) => n), 1);
   const total = entries.reduce((sum, [, n]) => sum + n, 0);
+  const rule = (i: number) =>
+    bars || i === 0 ? "" : `border-top:1px solid ${C.line};`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${entries
     .slice(0, limit)
     .map(
-      ([name, count, detail]) => `<tr>
-        <td style="padding:8px 12px 8px 0;font-size:12px;line-height:16px;color:${C.text};">${escapeHtml(name)}${detail ? ` <span style="color:${C.muted};font-size:11px;">${escapeHtml(detail)}</span>` : ""}
-          <div style="padding-top:5px;">${barHtml(Math.round((count / max) * 100), C.data, 6)}</div>
+      ([name, count, detail], i) => `<tr>
+        <td style="padding:8px 12px 8px 0;${rule(i)}font-size:12px;line-height:16px;color:${C.text};">${escapeHtml(name)}${detail ? ` <span style="color:${C.muted};font-size:11px;">${escapeHtml(detail)}</span>` : ""}${
+          bars
+            ? `<div style="padding-top:5px;">${barHtml(Math.round((count / max) * 100), C.data, 6)}</div>`
+            : ""
+        }
         </td>
-        <td style="padding:8px 0;font-size:13px;font-weight:600;color:${C.ink};text-align:right;white-space:nowrap;vertical-align:top;">${fmt(count)} <span style="font-size:11px;font-weight:400;color:${C.muted};">${Math.round((count / total) * 100)} %</span></td>
+        <td style="padding:8px 0;${rule(i)}font-size:13px;font-weight:600;color:${C.ink};text-align:right;white-space:nowrap;vertical-align:top;">${fmt(count)} <span style="font-size:11px;font-weight:400;color:${C.muted};">${Math.round((count / total) * 100)} %</span></td>
       </tr>`
     )
     .join("")}</table>`;
+};
+
+const percent = (part: number, whole: number) =>
+  whole > 0 ? `${Math.round((part / whole) * 100)} %` : "–";
+
+export type FunnelStep = { name: string; value: number };
+
+export type ReportCutter = {
+  name: string;
+  /** “Kurzlink”, “Galeriekarte”, “Eigene Zeichnung”. */
+  kind: string;
+  /** Visits that opened it, downloaded, kept, shared it. */
+  opened: number;
+  downloaded: number;
+  kept: number;
+  shared: number;
+  /** Its picture (`cid:…`), if there is one. */
+  image?: string;
+};
+
+/** A cutter's picture in the mail, in px – drawn twice that. */
+export const CUTTER_PICTURE = 52;
+
+/**
+ * Visits on their way – visited, worked on a cutter, kept it, downloaded,
+ * shared – as bars from one baseline, each with its share of the step
+ * before: where people stop.
+ */
+const funnelHtml = (steps: FunnelStep[]) => {
+  const top = Math.max(1, steps[0]?.value ?? 0);
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${steps
+    .map(
+      (step, i) => `<tr>
+        <td style="padding:7px 12px 7px 0;font-size:12px;line-height:16px;color:${C.text};">${escapeHtml(step.name)}
+          <div style="padding-top:5px;">${barHtml(Math.round((step.value / top) * 100), C.data, 8)}</div>
+        </td>
+        <td style="padding:7px 0;text-align:right;white-space:nowrap;vertical-align:top;font-size:13px;font-weight:600;color:${C.ink};">${fmt(step.value)}${
+          i > 0
+            ? `<div style="font-size:10px;font-weight:400;color:${C.muted};padding-top:2px;">${percent(step.value, steps[i - 1].value)} vom Schritt davor</div>`
+            : ""
+        }</td>
+      </tr>`
+    )
+    .join("")}</table>`;
+};
+
+/**
+ * The cutters opened and downloaded most – each with its picture (a short
+ * link's preview, a gallery card's picture), name and kind, then opened,
+ * downloaded and the rate between them, in visits. As the admin's Cutters.
+ */
+const cuttersHtml = (r: NonNullable<ReportData["cutters"]>) => {
+  const size = CUTTER_PICTURE;
+  const head = (text: string) =>
+    `<td width="50" style="width:50px;padding:0 0 4px 6px;font-size:10px;color:${C.muted};text-align:right;white-space:nowrap;">${text}</td>`;
+  const num = (value: string, strong = false) =>
+    `<td width="50" style="width:50px;padding:8px 0 8px 6px;border-top:1px solid ${C.line};text-align:right;vertical-align:middle;white-space:nowrap;font-size:13px;font-weight:${strong ? 600 : 400};color:${strong ? C.ink : C.text};">${value}</td>`;
+  const picture = (c: ReportCutter) =>
+    c.image
+      ? `<img src="${escapeHtml(c.image)}" width="${size}" height="${size}" alt="" style="display:block;width:${size}px;height:${size}px;border:0;border-radius:10px;">`
+      : `<table role="presentation" width="${size}" cellpadding="0" cellspacing="0" style="border-collapse:separate;"><tr><td width="${size}" height="${size}" align="center" style="width:${size}px;height:${size}px;background:${C.track};border-radius:10px;font-size:16px;color:${C.muted};">◇</td></tr></table>`;
+  const rows = r.top
+    .map((c) => {
+      const extra = [
+        c.kind,
+        c.kept ? `${fmt(c.kept)}× behalten` : null,
+        c.shared ? `${fmt(c.shared)}× geteilt` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      return `<tr>
+        <td width="${size}" style="width:${size}px;padding:8px 12px 8px 0;border-top:1px solid ${C.line};vertical-align:middle;">${picture(c)}</td>
+        <td style="padding:8px 0;border-top:1px solid ${C.line};vertical-align:middle;font-size:13px;line-height:17px;font-weight:600;color:${C.ink};">${escapeHtml(c.name)}<div style="font-size:11px;font-weight:400;color:${C.muted};">${escapeHtml(extra)}</div></td>
+        ${num(fmt(c.opened))}${num(fmt(c.downloaded), true)}${num(percent(c.downloaded, c.opened))}
+      </tr>`;
+    })
+    .join("");
+  const notes = [
+    r.more > 0
+      ? `+ ${fmt(r.more)} weitere im Admin unter Analytics → Cutters`
+      : null,
+    r.once > 0
+      ? `${fmt(r.once)} eigene ${r.once === 1 ? "Zeichnung" : "Zeichnungen"} nur in einem Besuch – gezählt, nicht gelistet`
+      : null,
+  ].filter(Boolean);
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+    <tr><td colspan="2"></td>${head("Geöffnet")}${head("Geladen")}${head("Quote")}</tr>
+    ${rows}
+  </table>${
+    notes.length
+      ? `<div style="color:${C.muted};font-size:11px;line-height:16px;padding-top:8px;border-top:1px solid ${C.line};">${notes.map((n) => escapeHtml(n ?? "")).join("<br>")}</div>`
+      : ""
+  }`;
 };
 
 /**
@@ -543,11 +646,16 @@ export type RecentVisitor = {
   place: string;
   /** “Desktop · macOS 15 · Safari 18 · von Google”. */
   device: string;
-  /** “Editor (DE) → Card (DE)”. */
+  /** “Editor (DE) → Card (DE)” – an account's: its latest visit's. */
   path: string;
+  /** What it did: “◇ Herz · ✎ gemalt · ⬇ 3MF” – an account: on all visits. */
+  trail?: string;
 };
 
-/** The latest visitors, one per row: when, who, from where, their path. */
+/**
+ * The latest visitors, one per row: when, who, from where, what they did,
+ * their path. An account is one row – its latest visit standing for all.
+ */
 const recentVisitorsHtml = (list: RecentVisitor[], more: number) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${list
     .map(
@@ -556,7 +664,8 @@ const recentVisitorsHtml = (list: RecentVisitor[], more: number) =>
         <td style="padding:9px 0;border-top:1px solid ${C.line};vertical-align:top;font-size:12px;line-height:17px;color:${C.text};">
           ${v.account ? `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${C.account};margin-right:6px;"></span>` : ""}<span style="font-weight:600;color:${C.ink};">${escapeHtml(v.name)}</span>${v.account ? ` <span style="color:${C.muted};">· Konto</span>` : ""}${v.place ? ` <span style="color:${C.muted};">· ${escapeHtml(v.place)}</span>` : ""}
           <div style="font-size:11px;color:${C.muted};">${escapeHtml(v.device)}</div>
-          <div style="font-size:11px;color:${C.text};padding-top:3px;">${escapeHtml(v.path)}</div>
+          ${v.trail ? `<div style="font-size:12px;color:${C.ink};padding-top:3px;">${escapeHtml(v.trail)}</div>` : ""}
+          <div style="font-size:11px;color:${v.trail ? C.muted : C.text};padding-top:${v.trail ? 1 : 3}px;">${escapeHtml(v.path)}</div>
         </td>
       </tr>`
     )
@@ -640,6 +749,18 @@ export type ReportData = {
   pagesImage?: string;
   sources: [string, number][];
   actions: ReportAction[];
+  /** With `TRACKING.visits`: how far the visits got – null without any. */
+  funnel?: FunnelStep[] | null;
+  /** The cutters opened and downloaded most – null without any. */
+  cutters?: {
+    top: ReportCutter[];
+    /** Listed in the admin, not here. */
+    more: number;
+    /** Someone's own drawings seen in one visit only. */
+    once: number;
+  } | null;
+  /** Templates inserted, by visits. */
+  templates?: [string, number][];
   /** With `TRACKING.visits`: the latest visitors … */
   recentVisitors?: RecentVisitor[];
   /** … and how many more there were. */
@@ -676,6 +797,7 @@ const RESPONSIVE_CSS = `
 @media only screen and (max-width: 620px) {
   .r-outer { padding: 20px 10px 32px !important; }
   .r-col { display: block !important; width: 100% !important; padding: 0 0 10px 0 !important; box-sizing: border-box !important; }
+  .r-col.r-end { padding-bottom: 0 !important; }
   .r-hide { display: none !important; }
   .r-mx-label { padding-right: 4px !important; }
   .r-mx-cell { padding-left: 1px !important; padding-right: 1px !important; }
@@ -745,15 +867,36 @@ const renderHtml = (r: ReportData): string => {
   const actions = card(
     `${sectionTitle("Aktionen", `${key(C.data, "jetzt")}${key(C.before, "davor")}`)}${actionsHtml(r.actions)}`
   );
-  // Pages and devices side by side – one below the other on the phone.
-  const pair = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;table-layout:fixed;"><tr>
-    <td class="r-col" width="50%" style="width:50%;vertical-align:top;padding:0 5px 0 0;">${pages}</td>
-    <td class="r-col" width="50%" style="width:50%;vertical-align:top;padding:0 0 0 5px;">${devices}</td>
-  </tr></table>`;
+  // Two cards side by side – one below the other on the phone; one alone
+  // takes the whole row.
+  const side = (left: string, right: string) =>
+    left && right
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;table-layout:fixed;"><tr>
+    <td class="r-col" width="50%" style="width:50%;vertical-align:top;padding:0 5px 0 0;">${left}</td>
+    <td class="r-col r-end" width="50%" style="width:50%;vertical-align:top;padding:0 0 0 5px;">${right}</td>
+  </tr></table>`
+      : left || right;
+  const pair = side(pages, devices);
+  // From visit to cutter, and which templates – side by side.
+  const funnel = r.funnel?.length
+    ? card(
+        `${sectionTitle("Vom Besuch zum Ausstecher", "Besuche")}${funnelHtml(r.funnel)}`
+      )
+    : "";
+  const templates = r.templates?.length
+    ? card(
+        `${sectionTitle("Vorlagen", "Besuche, die sie eingefügt haben")}${rankList(r.templates)}`
+      )
+    : "";
+  const cutters = r.cutters?.top.length
+    ? card(
+        `${sectionTitle("Ausstecher", "in Besuchen · Quote: geladen von geöffnet")}${cuttersHtml(r.cutters)}`
+      )
+    : "";
   // What the options in stats/config.ts add – only what has data.
   const visitors = r.recentVisitors?.length
     ? card(
-        `${sectionTitle("Letzte Besucher", "Namen erfunden")}${recentVisitorsHtml(r.recentVisitors, r.moreVisitors ?? 0)}`
+        `${sectionTitle("Letzte Besucher", "Namen erfunden · ein Konto, eine Zeile")}${recentVisitorsHtml(r.recentVisitors, r.moreVisitors ?? 0)}`
       )
     : "";
   const origin = r.origin
@@ -785,7 +928,16 @@ const renderHtml = (r: ReportData): string => {
   </td></tr>
 
   <tr><td>${kpis}</td></tr>
-  ${[chart, actions, pair, sources, visitors, origin]
+  ${[
+    chart,
+    side(funnel, templates),
+    cutters,
+    actions,
+    pair,
+    sources,
+    visitors,
+    origin,
+  ]
     .filter(Boolean)
     .map((part) => `<tr><td>${gap(10)}</td></tr><tr><td>${part}</td></tr>`)
     .join("")}

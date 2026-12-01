@@ -4,6 +4,7 @@ import { Filter } from "lucide-react";
 import { useState } from "react";
 import type { ORIGINS } from "../../stats/actions";
 import { countryName } from "../../stats/country-codes";
+import { FUNNEL } from "../../stats/funnel";
 import { journeysOf } from "../../stats/journeys";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
@@ -19,7 +20,6 @@ import {
   type ViewRow,
 } from "./data";
 import { cutterKey, visitKey } from "./filters";
-import { FUNNEL } from "./insights";
 import { Overlay } from "./journey-overlay";
 import { fmt, INK, LINE, Loading, MUTED, Note, TEXT } from "./parts";
 import { cutterLabel } from "./range";

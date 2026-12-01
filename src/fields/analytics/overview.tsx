@@ -4,6 +4,7 @@ import { Button } from "@payloadcms/ui";
 import type { ComponentProps } from "react";
 import { HIGHLIGHTS } from "../../stats/actions";
 import { LOCALE, TRACKING } from "../../stats/config";
+import { funnelOf } from "../../stats/funnel";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
 import {
@@ -25,7 +26,7 @@ import {
   useAnalytics,
 } from "./data";
 import { hasFilters } from "./filters";
-import { FUNNEL, Funnel, type FunnelStep, WhenHeatmap } from "./insights";
+import { Funnel, type FunnelStep, WhenHeatmap } from "./insights";
 import {
   ButtonRow,
   compare,
@@ -94,26 +95,18 @@ export const AnalyticsOverview = () => {
   // From visit to cutter: the visits of the range, and how far each got –
   // by its actions (they carry the visit id since it was added; older ones
   // count for no visit).
-  const reached = new Map<string, Set<string>>();
-  for (const action of actions) {
-    if (!action.visit) continue;
-    const names = reached.get(action.visit) ?? new Set<string>();
-    names.add(action.name);
-    reached.set(action.visit, names);
-  }
-  const visitIds = new Set(
-    views.map((row) => row.visit).filter((id): id is string => Boolean(id))
+  const reached = funnelOf(
+    new Set(
+      views.map((row) => row.visit).filter((id): id is string => Boolean(id))
+    ),
+    actions
   );
-  const reach = (names: Set<string>) =>
-    [...visitIds].filter((id) =>
-      [...(reached.get(id) ?? [])].some((name) => names.has(name))
-    ).length;
   const funnel: FunnelStep[] = [
-    { name: "Visited", value: visitIds.size },
-    { name: "Worked on a cutter", value: reach(FUNNEL.worked) },
-    { name: "Kept it", value: reach(FUNNEL.kept) },
-    { name: "Downloaded", value: reach(FUNNEL.downloaded) },
-    { name: "Shared", value: reach(FUNNEL.shared) },
+    { name: "Visited", value: reached.visited },
+    { name: "Worked on a cutter", value: reached.worked },
+    { name: "Kept it", value: reached.kept },
+    { name: "Downloaded", value: reached.downloaded },
+    { name: "Shared", value: reached.shared },
   ];
 
   // The actions that matter most (stats/actions.ts), each with its course.
