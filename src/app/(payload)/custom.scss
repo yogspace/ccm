@@ -882,6 +882,14 @@ html[data-theme="dark"] .stats-viz {
   text-transform: uppercase;
 }
 
+// In the profiles (cutters, accounts) each section after the first stands
+// on a line of its own.
+.stats-viz__profile .stats-viz__eyebrow:not(:first-child) {
+  border-top: 1px solid var(--theme-elevation-100);
+  margin-top: 18px;
+  padding-top: 16px;
+}
+
 // The facts as small tiles, two in a row.
 .stats-viz__facts {
   display: grid;

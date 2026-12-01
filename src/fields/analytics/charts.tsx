@@ -965,7 +965,8 @@ export const BarList = ({
       <ul
         style={{
           display: "grid",
-          gap: 10,
+          // Without bars the rows stand on hairlines instead.
+          gap: withBars ? 10 : 0,
           // As wide as the card, not as the longest name with its tag: the
           // name is cut off (…) instead of the bars running out of the card.
           gridTemplateColumns: "minmax(0, 1fr)",
@@ -988,6 +989,14 @@ export const BarList = ({
           return (
             <li
               key={entry.name}
+              style={
+                withBars
+                  ? undefined
+                  : {
+                      borderBottom: "1px solid var(--theme-elevation-100)",
+                      padding: "7px 0 3px",
+                    }
+              }
               title={
                 entry.before === undefined
                   ? `${entry.title ?? entry.name}: ${format(entry.value)}`

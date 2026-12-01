@@ -448,7 +448,7 @@ const CutterProfile = ({
       ].join(" · ")}
       title={name}
     >
-      <div className="stats-viz__visitor">
+      <div className="stats-viz__visitor stats-viz__profile">
         <div className="stats-viz__visitor-about">
           {known?.picture && (
             <img
@@ -476,14 +476,12 @@ const CutterProfile = ({
         <section className="stats-viz__visitor-path">
           <h4 className="stats-viz__eyebrow">Where its visitors came from</h4>
           <InlineCounts entries={sources} />
-          <div style={{ height: 16 }} />
           <h4 className="stats-viz__eyebrow">Devices</h4>
           <DeviceColumns entries={devices}>
             {(list) => <InlineCounts entries={list} />}
           </DeviceColumns>
           {countries.length > 0 && (
             <>
-              <div style={{ height: 16 }} />
               <h4 className="stats-viz__eyebrow">Countries</h4>
               <InlineCounts entries={countries} />
             </>
@@ -492,7 +490,14 @@ const CutterProfile = ({
       </div>
       {journeys.length > 0 && (
         <>
-          <h4 className="stats-viz__eyebrow" style={{ marginTop: 20 }}>
+          <h4
+            className="stats-viz__eyebrow"
+            style={{
+              borderTop: "1px solid var(--theme-elevation-100)",
+              marginTop: 20,
+              paddingTop: 16,
+            }}
+          >
             Visitors · {fmt(journeys.length)}
           </h4>
           <VisitBrowser journeys={journeys} within={name} />

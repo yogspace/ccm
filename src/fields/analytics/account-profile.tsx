@@ -267,7 +267,7 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
 
   return (
     <>
-      <div className="stats-viz__visitor">
+      <div className="stats-viz__visitor stats-viz__profile">
         <div className="stats-viz__visitor-about">
           <dl className="stats-viz__facts">
             {facts.map(([label, value]) => (
@@ -292,25 +292,37 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
               None yet – counted since the fingerprint of a shape is sent.
             </p>
           )}
-          <div style={{ height: 16 }} />
           <h4 className="stats-viz__eyebrow">Where it came from</h4>
           <InlineCounts entries={sources} />
           {countries.length > 0 && (
             <>
-              <div style={{ height: 16 }} />
               <h4 className="stats-viz__eyebrow">Countries</h4>
               <InlineCounts entries={countries} />
             </>
           )}
         </section>
       </div>
-      <h4 className="stats-viz__eyebrow" style={{ marginTop: 20 }}>
+      <h4
+        className="stats-viz__eyebrow"
+        style={{
+          borderTop: "1px solid var(--theme-elevation-100)",
+          marginTop: 20,
+          paddingTop: 16,
+        }}
+      >
         Devices
       </h4>
       <DeviceColumns entries={devices}>
         {(list) => <BarList bars={false} entries={list} legend={false} />}
       </DeviceColumns>
-      <h4 className="stats-viz__eyebrow" style={{ marginTop: 20 }}>
+      <h4
+        className="stats-viz__eyebrow"
+        style={{
+          borderTop: "1px solid var(--theme-elevation-100)",
+          marginTop: 20,
+          paddingTop: 16,
+        }}
+      >
         Visits · {fmt(journeys.length)} · last days kept
       </h4>
       <VisitDays journeys={journeys} />
