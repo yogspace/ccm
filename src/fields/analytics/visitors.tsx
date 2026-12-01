@@ -9,6 +9,7 @@ import {
   BarList,
   barTable,
   ChartCard,
+  DeviceColumns,
   deviceSlices,
   pageSlices,
   Ring,
@@ -185,11 +186,19 @@ export const AnalyticsVisitors = () => {
             }}
             title="Device profiles"
           >
-            <BarList
-              entries={profiles}
-              onPick={(entry) => toggleFilter("profile", entry.name)}
-              picked={filters.profile ?? null}
-            />
+            <DeviceColumns entries={profiles}>
+              {(list, max) => (
+                <BarList
+                  bars
+                  entries={list}
+                  max={max}
+                  onPick={(entry) =>
+                    toggleFilter("profile", entry.key ?? entry.name)
+                  }
+                  picked={filters.profile ?? null}
+                />
+              )}
+            </DeviceColumns>
             <p style={{ color: MUTED, fontSize: 12, margin: "10px 0 0" }}>
               The tag: how many accounts were used on the profile, from the
               accounts' own devices.

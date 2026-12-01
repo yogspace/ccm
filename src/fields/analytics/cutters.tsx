@@ -8,7 +8,7 @@ import { journeysOf } from "../../stats/journeys";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
 import { countryFlag } from "../../stats/visit-name";
-import { ChartCard, InlineCounts } from "./charts";
+import { ChartCard, DeviceColumns, InlineCounts } from "./charts";
 import {
   type ActionRow,
   inWindow,
@@ -385,7 +385,7 @@ const CutterProfile = ({
   const journeys = journeysOf(own, pathLabel);
   const firsts = journeys.map((j) => ({
     source: j.source,
-    device: j.deviceClass ?? "—",
+    device: j.device,
     country: j.country,
   }));
   const sources = tally(firsts.map((f) => f.source)).map(([name, value]) => ({
@@ -478,7 +478,9 @@ const CutterProfile = ({
           <InlineCounts entries={sources} />
           <div style={{ height: 16 }} />
           <h4 className="stats-viz__eyebrow">Devices</h4>
-          <InlineCounts entries={devices} />
+          <DeviceColumns entries={devices}>
+            {(list) => <InlineCounts entries={list} />}
+          </DeviceColumns>
           {countries.length > 0 && (
             <>
               <div style={{ height: 16 }} />

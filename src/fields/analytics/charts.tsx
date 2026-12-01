@@ -1227,6 +1227,59 @@ export const InlineCounts = ({
     </p>
   );
 
+/**
+ * Device profiles in two columns – mobile (tablets with them) and desktop –
+ * the class left out of each name (“iOS 18 · Safari”); `key` keeps the
+ * whole profile, for filters. One scale for both, so the bars compare.
+ */
+export const DeviceColumns = ({
+  entries,
+  children,
+}: {
+  /** Named by the whole profile – “mobile · iOS 18 · Safari”. */
+  entries: BarEntry[];
+  children: (entries: BarEntry[], max: number) => ReactNode;
+}) => {
+  const strip = (entry: BarEntry): BarEntry => {
+    const [kind, ...rest] = entry.name.split(" · ");
+    return {
+      ...entry,
+      key: entry.key ?? entry.name,
+      name: rest.join(" · ") || kind,
+    };
+  };
+  const mobile = entries.filter((e) => /^(mobile|tablet)\b/.test(e.name));
+  const desktop = entries.filter((e) => !mobile.includes(e));
+  const max = Math.max(1, ...entries.map((entry) => entry.value));
+  const column = (title: string, list: BarEntry[]) => (
+    <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
+      <span style={{ color: MUTED, fontSize: 12, fontWeight: 600 }}>
+        {title}{" "}
+        <span style={{ fontWeight: 400 }}>
+          {fmt(list.reduce((sum, entry) => sum + entry.value, 0))}
+        </span>
+      </span>
+      {list.length > 0 ? (
+        children(list.map(strip), max)
+      ) : (
+        <span style={{ color: MUTED, fontSize: 13 }}>—</span>
+      )}
+    </div>
+  );
+  return (
+    <div
+      style={{
+        display: "grid",
+        gap: "16px 28px",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(15rem, 100%), 1fr))",
+      }}
+    >
+      {column("Mobile", mobile)}
+      {column("Desktop", desktop)}
+    </div>
+  );
+};
+
 /** A ranking's numbers as table rows. */
 export const barTable = (entries: BarEntry[], what: string) => {
   const before = entries.some((entry) => entry.before !== undefined);

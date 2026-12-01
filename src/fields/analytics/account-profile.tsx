@@ -2,19 +2,146 @@
 
 import { LOCALE } from "../../stats/config";
 import { countryName } from "../../stats/country-codes";
-import { journeysOf } from "../../stats/journeys";
+import { type Journey, journeysOf } from "../../stats/journeys";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
 import { deviceProfile } from "../../stats/visit-matrix";
 import { countryFlag } from "../../stats/visit-name";
-import { BarList, InlineCounts } from "./charts";
+import { BarList, DeviceColumns, InlineCounts } from "./charts";
 import { useAnalytics } from "./data";
 import { cutterKey, visitKey } from "./filters";
 import { FUNNEL } from "./insights";
 import { fmt, MUTED } from "./parts";
 import { cutterLabel } from "./range";
 import { sourceIcon } from "./source-icons";
-import { VisitBrowser } from "./visit-browser";
+import { trailOf, useVisitActions } from "./trail";
+
+/** A day's heading: “Today”, “Yesterday”, else “Fri, 27.11.”. */
+const dayLabel = (t: number) => {
+  const d = new Date(t);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return d.toLocaleDateString(LOCALE, {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+  });
+};
+
+const clock = (t: number) =>
+  new Date(t).toLocaleTimeString(LOCALE, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+/**
+ * The account's visits by day – what it did, and nothing it says above
+ * already: the time, the device without its class word, where it came
+ * from, and its trail. No name, no chip, nothing to open.
+ */
+const VisitDays = ({ journeys }: { journeys: Journey[] }) => {
+  const data = useAnalytics().raw;
+  const byVisit = useVisitActions();
+  const days = new Map<string, Journey[]>();
+  for (const journey of journeys) {
+    const key = new Date(journey.start).toDateString();
+    days.set(key, [...(days.get(key) ?? []), journey]);
+  }
+  return (
+    <div style={{ display: "grid", gap: 14 }}>
+      {[...days.values()].map((visits) => (
+        <section key={visits[0].key} style={{ display: "grid", gap: 6 }}>
+          <h5
+            style={{
+              color: MUTED,
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: "0.06em",
+              margin: 0,
+              textTransform: "uppercase",
+            }}
+          >
+            {dayLabel(visits[0].start)}
+          </h5>
+          {visits.map((journey) => {
+            const actions = byVisit.get(journey.key) ?? [];
+            const trail = data
+              ? trailOf(actions, data.cutters, data.shortCodes)
+              : "";
+            return (
+              <div
+                key={journey.key}
+                style={{
+                  alignItems: "baseline",
+                  borderTop: "1px solid var(--theme-elevation-100)",
+                  display: "grid",
+                  gap: "2px 14px",
+                  gridTemplateColumns: "3.2rem minmax(0, 1fr)",
+                  paddingTop: 6,
+                }}
+              >
+                <span
+                  style={{
+                    color: MUTED,
+                    fontSize: 12,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {clock(journey.start)}
+                </span>
+                <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                  <span
+                    style={{
+                      alignItems: "center",
+                      color: "var(--theme-elevation-800)",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      fontSize: 13,
+                      gap: "4px 10px",
+                    }}
+                  >
+                    {trail || (
+                      <span style={{ color: MUTED }}>
+                        {journey.pages.join(" → ")}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    style={{
+                      alignItems: "center",
+                      color: MUTED,
+                      display: "flex",
+                      flexWrap: "wrap",
+                      fontSize: 11.5,
+                      gap: "4px 8px",
+                    }}
+                  >
+                    {journey.device.split(" · ").slice(1).join(" · ") ||
+                      journey.device}
+                    {journey.source && journey.source !== "—" && (
+                      <span
+                        style={{
+                          alignItems: "center",
+                          display: "inline-flex",
+                          gap: 4,
+                        }}
+                      >
+                        · {sourceIcon(journey.source)} {journey.source}
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </div>
+            );
+          })}
+        </section>
+      ))}
+    </div>
+  );
+};
 
 const day = (t: number) =>
   new Date(t).toLocaleDateString(LOCALE, {
@@ -150,8 +277,6 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
               </div>
             ))}
           </dl>
-          <h4 className="stats-viz__eyebrow">Devices</h4>
-          <BarList bars={false} entries={devices} legend={false} limit={6} />
         </div>
         <section className="stats-viz__visitor-path">
           <h4 className="stats-viz__eyebrow">Cutters</h4>
@@ -180,9 +305,15 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
         </section>
       </div>
       <h4 className="stats-viz__eyebrow" style={{ marginTop: 20 }}>
+        Devices
+      </h4>
+      <DeviceColumns entries={devices}>
+        {(list) => <BarList bars={false} entries={list} legend={false} />}
+      </DeviceColumns>
+      <h4 className="stats-viz__eyebrow" style={{ marginTop: 20 }}>
         Visits · {fmt(journeys.length)} · last days kept
       </h4>
-      <VisitBrowser journeys={journeys} within={name} />
+      <VisitDays journeys={journeys} />
     </>
   );
 };
