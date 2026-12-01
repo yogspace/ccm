@@ -3,7 +3,10 @@
 import { useSyncExternalStore } from "react";
 import { type AccountDeviceTotals, deviceTotals } from "../../account/devices";
 import { accountTitle } from "../../account/labels";
+import { modelOf } from "../../account/rules";
 import { LOCALE, RETENTION_DAYS } from "../../stats/config";
+import { shapeFingerprint } from "../../stats/fingerprint";
+import { applyFilters, type FilterKey, type Filters } from "./filters";
 
 export type ViewRow = {
   id?: string | number;
@@ -34,6 +37,30 @@ export type ActionRow = {
   name: string;
   path?: string | null;
   device?: string | null;
+  /** The page load's visit – its page views share it (analytics.ts). */
+  visit?: string | null;
+  /** The creation's shape as a fingerprint (stats/fingerprint.ts). */
+  shape?: string | null;
+  /** Where the shape came from (stats/actions.ts `ORIGINS`). */
+  origin?: string | null;
+  /** A template's id or a short link's code. */
+  ref?: string | null;
+};
+
+/**
+ * A cutter the admin knows by name – a gallery card (by its link's shape),
+ * a template, a short link – with a picture where there is one.
+ */
+export type KnownCutter = {
+  name: string;
+  kind: "Gallery card" | "Template" | "Short link";
+  picture: string | null;
+  /** A short link's code. */
+  code?: string;
+  /** Its document in the admin. */
+  admin?: string;
+  /** Where it opens on the site. */
+  open?: string;
 };
 
 export type AnalyticsData = {
@@ -48,6 +75,13 @@ export type AnalyticsData = {
   accountDevices: AccountDeviceTotals;
   /** Each account's name – its label as it is now (account/labels.ts). */
   accountNames: Map<string, string>;
+  /**
+   * The cutters known by name, by key: a shape's fingerprint, or
+   * `template:<id>` (filters.ts `cutterKey`).
+   */
+  cutters: Map<string, KnownCutter>;
+  /** A short link's code → its shape's fingerprint. */
+  shortCodes: Map<string, string>;
 };
 
 // Rows are pruned after RETENTION_DAYS, which also bounds what is loaded.
@@ -71,6 +105,8 @@ type State = {
   range: Range;
   /** A bar from the chart (an hour, a day) narrowing Visitors and Actions. */
   focus: Focus | null;
+  /** What every section is narrowed down to (filters.ts). */
+  filters: Filters;
 };
 
 export type Focus = { from: number; to: number; label: string };
@@ -81,6 +117,7 @@ let state: State = {
   failed: false,
   range: "today",
   focus: null,
+  filters: {},
 };
 const listeners = new Set<() => void>();
 let inflight: Promise<void> | null = null;
@@ -95,6 +132,75 @@ const docs = async <T>(url: string): Promise<T[]> => {
   return response.ok ? (((await response.json()).docs as T[]) ?? []) : [];
 };
 
+/**
+ * The cutters the admin can name: templates by id, gallery cards and short
+ * links by their shape's fingerprint – computed here the same way the
+ * browser does (stats/fingerprint.ts). A short link's name, else its code.
+ */
+const knownCutters = async (
+  templates: { id: string; name?: string | null; url?: string | null }[],
+  gallery: {
+    id?: string;
+    name?: string | null;
+    link?: string | null;
+    picture?: { url?: string | null } | null;
+  }[],
+  shortLinks: {
+    id?: string;
+    code?: string | null;
+    shape?: string | null;
+    name?: string | null;
+    preview?: {
+      url?: string | null;
+      sizes?: { thumbnail?: { url?: string | null } };
+    } | null;
+  }[]
+) => {
+  const cutters = new Map<string, KnownCutter>();
+  const shortCodes = new Map<string, string>();
+  for (const template of templates) {
+    cutters.set(`template:${template.id}`, {
+      name: template.name || "Template",
+      kind: "Template",
+      picture: template.url ?? null,
+    });
+  }
+  try {
+    for (const link of shortLinks) {
+      if (!(link.code && link.shape)) continue;
+      const key = await shapeFingerprint(link.shape);
+      shortCodes.set(link.code, key);
+      cutters.set(key, {
+        name: link.name || link.code,
+        kind: "Short link",
+        // The preview large – the profile shows it big.
+        picture:
+          link.preview?.url ?? link.preview?.sizes?.thumbnail?.url ?? null,
+        code: link.code,
+        ...(link.id && { admin: `/admin/collections/short-links/${link.id}` }),
+        open: `/de#k=${encodeURIComponent(link.code)}`,
+      });
+    }
+    // Gallery cards last: their names win – they are the ones people know.
+    for (const card of gallery) {
+      const model = card.link
+        ? modelOf(new URL(card.link, "https://x").hash)
+        : null;
+      if (!model) continue;
+      cutters.set(await shapeFingerprint(model), {
+        name: card.name || "Cookie Cutter",
+        kind: "Gallery card",
+        picture: card.picture?.url ?? null,
+        ...(card.id && { admin: `/admin/collections/gallery/${card.id}` }),
+        ...(card.link && { open: card.link }),
+      });
+    }
+  } catch {
+    // No Web Crypto (not a secure context): the shapes stay unnamed.
+  }
+  return { cutters, shortCodes };
+};
+
 export const reloadAnalytics = (): Promise<void> => {
   if (inflight) return inflight;
   inflight = (async () => {
@@ -102,7 +208,15 @@ export const reloadAnalytics = (): Promise<void> => {
       new Date(Date.now() - DAYS * DAY_MS).toISOString()
     );
     try {
-      const [views, actions, accounts, settingsResponse] = await Promise.all([
+      const [
+        views,
+        actions,
+        accounts,
+        settingsResponse,
+        templates,
+        gallery,
+        shortLinks,
+      ] = await Promise.all([
         docs<ViewRow>(
           `/api/page-views?depth=0&limit=0&pagination=false&where[createdAt][greater_than_equal]=${since}`
         ),
@@ -115,7 +229,36 @@ export const reloadAnalytics = (): Promise<void> => {
           "/api/accounts?depth=0&limit=0&pagination=false&select[label]=true&select[devices]=true"
         ),
         fetch("/api/globals/analytics", { credentials: "include" }),
+        // The cutters known by name – their pictures too.
+        docs<{ id: string; name?: string | null; url?: string | null }>(
+          "/api/templates?depth=0&limit=0&pagination=false&locale=en"
+        ),
+        docs<{
+          id?: string;
+          name?: string | null;
+          link?: string | null;
+          picture?: { url?: string | null } | null;
+        }>(
+          "/api/gallery?depth=1&limit=0&pagination=false&select[name]=true&select[link]=true&select[picture]=true"
+        ),
+        docs<{
+          id?: string;
+          code?: string | null;
+          shape?: string | null;
+          name?: string | null;
+          preview?: {
+            url?: string | null;
+            sizes?: { thumbnail?: { url?: string | null } };
+          } | null;
+        }>(
+          "/api/short-links?depth=1&limit=0&pagination=false&select[code]=true&select[shape]=true&select[name]=true&select[preview]=true"
+        ),
       ]);
+      const { cutters, shortCodes } = await knownCutters(
+        templates,
+        gallery,
+        shortLinks
+      );
       const settings = settingsResponse.ok
         ? ((await settingsResponse.json()) as { lastDigestAt?: string | null })
         : {};
@@ -135,6 +278,8 @@ export const reloadAnalytics = (): Promise<void> => {
           lastDigestAt: settings.lastDigestAt ?? null,
           accountDevices: deviceTotals(accounts.map((row) => row.devices)),
           accountNames,
+          cutters,
+          shortCodes,
         },
         failed: false,
       });
@@ -162,10 +307,63 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-const snapshot = () => state;
+/**
+ * What the sections read: `data` narrowed down by the filters – the page
+ * views and actions of the visits that match all of them – and `raw`, all
+ * of it (totals that must not shrink, such as deleting). Worked out once per
+ * change of data or filters.
+ */
+type View = State & { raw: AnalyticsData | null };
+let seen: State | null = null;
+let view: View = { ...state, raw: null };
+let narrowed: {
+  data: AnalyticsData | null;
+  filters: Filters;
+  out: AnalyticsData | null;
+} = { data: null, filters: {}, out: null };
+const snapshot = (): View => {
+  if (seen === state) return view;
+  seen = state;
+  if (narrowed.data !== state.data || narrowed.filters !== state.filters) {
+    const raw = state.data;
+    narrowed = {
+      data: raw,
+      filters: state.filters,
+      out: raw
+        ? {
+            ...raw,
+            ...applyFilters(
+              raw.views,
+              raw.actions,
+              state.filters,
+              raw.shortCodes
+            ),
+          }
+        : null,
+    };
+  }
+  view = { ...state, data: narrowed.out, raw: state.data };
+  return view;
+};
 
-export const useAnalytics = (): State =>
+export const useAnalytics = (): View =>
   useSyncExternalStore(subscribe, snapshot, snapshot);
+
+// ─── Filters ─────────────────────────────────────────────────────────────────
+
+/** A row clicked: narrows everything to it – clicked again, lifts it. */
+export const toggleFilter = (key: FilterKey, value: string) =>
+  update({
+    filters: {
+      ...state.filters,
+      [key]: state.filters[key] === value ? undefined : value,
+    },
+  });
+
+export const clearFilter = (key: FilterKey) =>
+  update({ filters: { ...state.filters, [key]: undefined } });
+
+export const clearFilters = () => update({ filters: {} });
 
 // ─── Range ───────────────────────────────────────────────────────────────────
 
@@ -175,10 +373,18 @@ export const useAnalytics = (): State =>
  * “Since last report” is what the next mail report will contain, “all”
  * everything kept (RETENTION_DAYS).
  */
-export type Range = "today" | "yesterday" | "7d" | "30d" | "report" | "all";
+export type Range =
+  | "today"
+  | "yesterday"
+  | "3d"
+  | "7d"
+  | "30d"
+  | "report"
+  | "all";
 const RANGE_VALUES: Range[] = [
   "today",
   "yesterday",
+  "3d",
   "7d",
   "30d",
   "report",
@@ -212,6 +418,7 @@ export const rangeOptions = (lastDigestAt: string | null) =>
   [
     { value: "today", label: "Today" },
     { value: "yesterday", label: "Yesterday" },
+    { value: "3d", label: "3 days" },
     { value: "7d", label: "7 days" },
     { value: "30d", label: "30 days" },
     ...(lastDigestAt ? [{ value: "report", label: "Since last report" }] : []),
@@ -300,6 +507,8 @@ export const rangeWindow = (
           label: "the day before",
         },
       };
+    case "3d":
+      return lastDays(3, "Last 3 days");
     case "7d":
       return lastDays(7, "Last 7 days");
     case "30d":

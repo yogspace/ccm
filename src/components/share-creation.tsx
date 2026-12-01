@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
-import { trackEvent } from "../analytics";
+import { trackShapeEvent } from "../analytics";
 import { cn } from "../cn";
 import { download } from "../export/download";
 import { resolveColors } from "../glaze";
@@ -169,7 +169,7 @@ const ShareCreation = ({ preview }: Props) => {
   };
 
   const shareImage = async () => {
-    trackEvent("share-image");
+    trackShapeEvent("share-image");
     // The link on its own line, so it does not stick to the text.
     const text = `${t("share.text")}\n${url}`;
     // Some apps (e.g. Signal) take only the image and drop the text – so it is
@@ -194,7 +194,7 @@ const ShareCreation = ({ preview }: Props) => {
     const file = await pictureFile();
     if (!file) return;
     download(file, file.name);
-    trackEvent("save-image");
+    trackShapeEvent("save-image");
   };
 
   // Whether pictures can be shared at all – asked with a stand-in.
@@ -268,7 +268,7 @@ const ShareCreation = ({ preview }: Props) => {
                   disabled={!cutter.mesh}
                   link={url}
                   note={t("share.creationText")}
-                  onCopy={() => trackEvent("share-link")}
+                  onCopy={() => trackShapeEvent("share-link")}
                 />
                 <div className={shareMore}>
                   <Button

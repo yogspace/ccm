@@ -371,9 +371,15 @@ export interface Action {
     | 'cookie-online'
     | 'cookie-offline'
     | 'cookie-replaced'
-    | 'cookie-renamed';
+    | 'cookie-renamed'
+    | 'cutter-opened'
+    | 'drawing-started';
   path?: string | null;
   device?: string | null;
+  visit?: string | null;
+  shape?: string | null;
+  origin?: ('link' | 'short-link' | 'jar' | 'template' | 'import' | 'drawn') | null;
+  ref?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -660,6 +666,10 @@ export interface ActionsSelect<T extends boolean = true> {
   name?: T;
   path?: T;
   device?: T;
+  visit?: T;
+  shape?: T;
+  origin?: T;
+  ref?: T;
   updatedAt?: T;
   createdAt?: T;
 }

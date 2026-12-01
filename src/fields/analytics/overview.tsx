@@ -24,6 +24,8 @@ import {
   timeSlots,
   useAnalytics,
 } from "./data";
+import { hasFilters } from "./filters";
+import { FUNNEL, Funnel, type FunnelStep, WhenHeatmap } from "./insights";
 import {
   ButtonRow,
   compare,
@@ -68,9 +70,9 @@ const decimal = (n: number) =>
  * live only here – the other sections don't repeat them.
  */
 export const AnalyticsOverview = () => {
-  const { data, busy, failed, range, focus } = useAnalytics();
+  const { data, raw, busy, failed, range, focus, filters } = useAnalytics();
   if (failed && !data) return <Note>Could not load the analytics.</Note>;
-  if (!data) return <Loading />;
+  if (!(data && raw)) return <Loading />;
 
   const w = rangeWindow(range, data.lastDigestAt);
   // An open range runs until now – without an upper bound, so a view from
@@ -83,6 +85,36 @@ export const AnalyticsOverview = () => {
     before ? rows.filter(inWindow(before.from, before.to)) : null;
   const viewsBefore = earlier(data.views);
   const actionsBefore = earlier(data.actions);
+  // Deleting removes every row of the range, filtered or not – it counts
+  // them all.
+  const rawInRange =
+    raw.views.filter(inWindow(w.from, until)).length +
+    raw.actions.filter(inWindow(w.from, until)).length;
+
+  // From visit to cutter: the visits of the range, and how far each got –
+  // by its actions (they carry the visit id since it was added; older ones
+  // count for no visit).
+  const reached = new Map<string, Set<string>>();
+  for (const action of actions) {
+    if (!action.visit) continue;
+    const names = reached.get(action.visit) ?? new Set<string>();
+    names.add(action.name);
+    reached.set(action.visit, names);
+  }
+  const visitIds = new Set(
+    views.map((row) => row.visit).filter((id): id is string => Boolean(id))
+  );
+  const reach = (names: Set<string>) =>
+    [...visitIds].filter((id) =>
+      [...(reached.get(id) ?? [])].some((name) => names.has(name))
+    ).length;
+  const funnel: FunnelStep[] = [
+    { name: "Visited", value: visitIds.size },
+    { name: "Worked on a cutter", value: reach(FUNNEL.worked) },
+    { name: "Kept it", value: reach(FUNNEL.kept) },
+    { name: "Downloaded", value: reach(FUNNEL.downloaded) },
+    { name: "Shared", value: reach(FUNNEL.shared) },
+  ];
 
   // The actions that matter most (stats/actions.ts), each with its course.
   const highlights = HIGHLIGHTS.map(({ label, names }) => {
@@ -144,6 +176,13 @@ export const AnalyticsOverview = () => {
     }
   }
 
+  // The same moments of the period before – the sparklines' grey line.
+  const beforeSlots = before
+    ? slots.map((slot) => ({ from: slot.from - shift, to: slot.to - shift }))
+    : null;
+  const beforeOf = (rows: { createdAt: string }[]) =>
+    beforeSlots ? countInSlots(beforeSlots, rows) : null;
+
   // Row 1: how many – with their course. Row 2: what and how.
   const headline: Tile[] = [
     ...(TRACKING.visits
@@ -155,6 +194,9 @@ export const AnalyticsOverview = () => {
             ...(visitorsBefore > 0 ? versus(visitors, visitorsBefore) : {}),
             children: (
               <Sparkline
+                before={beforeOf(
+                  data.views.filter((row) => row.visit && row.step === 1)
+                )}
                 values={countInSlots(
                   slots,
                   views.filter((row) => row.visit && row.step === 1)
@@ -169,14 +211,19 @@ export const AnalyticsOverview = () => {
       label: "Page views",
       value: views.length,
       ...versus(views.length, viewsBefore?.length),
-      children: <Sparkline values={counts} />,
+      children: <Sparkline before={beforeCounts} values={counts} />,
     },
     ...highlights.map(({ label, of, rows }) => ({
       id: `action-${label}`,
       label,
       value: rows.length,
       ...versus(rows.length, actionsBefore?.filter(of).length),
-      children: <Sparkline values={countInSlots(slots, rows)} />,
+      children: (
+        <Sparkline
+          before={beforeOf(data.actions.filter(of))}
+          values={countInSlots(slots, rows)}
+        />
+      ),
     })),
   ];
   const facts: Tile[] = [
@@ -247,7 +294,7 @@ export const AnalyticsOverview = () => {
   const confirmRange = () => {
     if (
       window.confirm(
-        `Delete the ${fmt(views.length)} page views and ${fmt(actions.length)} actions of "${w.label}"? This cannot be undone.`
+        `Delete the ${fmt(rawInRange)} page views and actions of "${w.label}"${hasFilters(filters) ? " – all of them, not only the filtered ones" : ""}? This cannot be undone.`
       )
     ) {
       deleteRows(w);
@@ -256,7 +303,7 @@ export const AnalyticsOverview = () => {
   const confirmAll = () => {
     if (
       window.confirm(
-        `Delete ALL ${fmt(data.views.length)} page views and ${fmt(data.actions.length)} actions? This cannot be undone.`
+        `Delete ALL ${fmt(raw.views.length)} page views and ${fmt(raw.actions.length)} actions? This cannot be undone.`
       )
     ) {
       deleteRows("all");
@@ -339,23 +386,46 @@ export const AnalyticsOverview = () => {
         </div>
       </ChartCard>
 
+      <div className="stats-viz__grid">
+        <ChartCard
+          aside="page views by weekday and time"
+          title="When people come"
+        >
+          <WhenHeatmap
+            times={views.map((row) => new Date(row.createdAt).getTime())}
+          />
+        </ChartCard>
+        {TRACKING.visits && (
+          <ChartCard
+            aside="visits of the range"
+            table={{
+              head: ["Step", "Visits"],
+              rows: funnel.map((step) => [step.name, step.value]),
+            }}
+            title="From visit to cutter"
+          >
+            <Funnel steps={funnel} />
+          </ChartCard>
+        )}
+      </div>
+
       <Note>Deleting removes stored page views and actions for good.</Note>
       <ButtonRow>
         {range !== "all" && (
           <Button
             buttonStyle="subtle"
-            disabled={busy || views.length + actions.length === 0}
+            disabled={busy || rawInRange === 0}
             margin={false}
             onClick={confirmRange}
             size="medium"
             type="button"
           >
-            {`Delete this range (${fmt(views.length + actions.length)})`}
+            {`Delete this range (${fmt(rawInRange)})`}
           </Button>
         )}
         <Button
           buttonStyle="subtle"
-          disabled={busy || data.views.length + data.actions.length === 0}
+          disabled={busy || raw.views.length + raw.actions.length === 0}
           margin={false}
           onClick={confirmAll}
           size="medium"

@@ -13,8 +13,15 @@ import {
   pageSlices,
   Ring,
 } from "./charts";
-import { inWindow, rangeWindow, setFocus, useAnalytics } from "./data";
+import {
+  inWindow,
+  rangeWindow,
+  setFocus,
+  toggleFilter,
+  useAnalytics,
+} from "./data";
 import { accountCount, fmt, Loading, MUTED, Note, ResetChip } from "./parts";
+import { sourceIcon } from "./source-icons";
 import { VisitBrowser } from "./visit-browser";
 
 /**
@@ -32,7 +39,7 @@ import { VisitBrowser } from "./visit-browser";
  * random visit id, logged-in ones by their account) – a click opens one.
  */
 export const AnalyticsVisitors = () => {
-  const { data, range, focus } = useAnalytics();
+  const { data, range, focus, filters } = useAnalytics();
   if (!data) return <Loading />;
 
   const w = rangeWindow(range, data.lastDigestAt);
@@ -54,7 +61,7 @@ export const AnalyticsVisitors = () => {
   // came from and would dwarf everything else.
   const sources = tally(
     views.filter((r) => r.referrer !== "internal").map((r) => r.referrer)
-  ).map(([name, value]) => ({ name, value }));
+  ).map(([name, value]) => ({ name, value, icon: sourceIcon(name) }));
   const pages = pageSlices(views.map((row) => row.path));
   const devices = deviceSlices(views.map((row) => row.device));
   // The campaign (`TRACKING.campaigns`) only where the first page had one.
@@ -88,6 +95,16 @@ export const AnalyticsVisitors = () => {
     };
   });
   const signedInVisitors = journeys.filter((j) => j.account).length;
+
+  // Logged in or not, and which account – by visit, as filters.
+  const loginRows = [
+    { name: "Logged in", key: "in", value: signedInVisitors },
+    {
+      name: "Not logged in",
+      key: "out",
+      value: journeys.length - signedInVisitors,
+    },
+  ];
 
   return (
     <div className="stats-viz">
@@ -133,7 +150,15 @@ export const AnalyticsVisitors = () => {
               }}
               title="Devices"
             >
-              <Ring slices={devices} unit="page views" />
+              <Ring
+                onPick={(slice) =>
+                  slice.name !== "Other" &&
+                  toggleFilter("deviceClass", slice.name)
+                }
+                picked={filters.deviceClass ?? null}
+                slices={devices}
+                unit="page views"
+              />
             </ChartCard>
           </div>
           <ChartCard
@@ -141,7 +166,11 @@ export const AnalyticsVisitors = () => {
             table={barTable(sources, "Source")}
             title="Sources"
           >
-            <BarList entries={sources} />
+            <BarList
+              entries={sources}
+              onPick={(entry) => toggleFilter("source", entry.name)}
+              picked={filters.source ?? null}
+            />
           </ChartCard>
           <ChartCard
             aside={`${fmt(loggedInViews)} of ${fmt(views.length)} page views logged in`}
@@ -156,12 +185,34 @@ export const AnalyticsVisitors = () => {
             }}
             title="Device profiles"
           >
-            <BarList entries={profiles} />
+            <BarList
+              entries={profiles}
+              onPick={(entry) => toggleFilter("profile", entry.name)}
+              picked={filters.profile ?? null}
+            />
             <p style={{ color: MUTED, fontSize: 12, margin: "10px 0 0" }}>
               The tag: how many accounts were used on the profile, from the
               accounts' own devices.
             </p>
           </ChartCard>
+          {TRACKING.visits && (
+            <ChartCard
+              aside="by visit"
+              table={barTable(loginRows, "Visits")}
+              title="Logged in"
+            >
+              <BarList
+                entries={loginRows}
+                legend={false}
+                onPick={(entry) => toggleFilter("login", entry.key ?? "in")}
+                picked={filters.login ?? null}
+              />
+              <p style={{ color: MUTED, fontSize: 12, margin: "10px 0 0" }}>
+                Only visits linked to an account with its consent – all others
+                stay anonymous. Which account: the visitors below.
+              </p>
+            </ChartCard>
+          )}
           {TRACKING.campaigns && (
             <ChartCard
               aside="source · medium · campaign"
@@ -180,7 +231,7 @@ export const AnalyticsVisitors = () => {
               }
               title="Visitors"
             >
-              <VisitBrowser journeys={journeys} />
+              <VisitBrowser groupAccounts journeys={journeys} />
             </ChartCard>
           )}
         </>

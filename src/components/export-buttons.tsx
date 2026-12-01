@@ -2,7 +2,7 @@ import { Download, Gift, ImageIcon, Megaphone } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
-import { trackEvent } from "../analytics";
+import { trackShapeEvent } from "../analytics";
 import { launchCookie, launchSpot } from "../cookie-flight";
 import { cookieSeed } from "../cookie-jar";
 import { download } from "../export/download";
@@ -88,7 +88,7 @@ const ExportButtons = ({ preview }: Props) => {
   const saveAsCookie = (button: HTMLElement | null) => {
     keep(button);
     setSaved(true);
-    trackEvent("cookie-saved");
+    trackShapeEvent("cookie-saved");
   };
 
   /**
@@ -118,8 +118,8 @@ const ExportButtons = ({ preview }: Props) => {
         ? toStl(mesh)
         : await toThreeMf(mesh, name.trim() || "Cookie Cutter");
     download(file, `${fileBase(name, store.params.size)}.${format}`);
-    trackEvent(`download-${format}`);
-    if (hasEmboss(store.drawing)) trackEvent("download-embossed");
+    trackShapeEvent(`download-${format}`);
+    if (hasEmboss(store.drawing)) trackShapeEvent("download-embossed");
     downloadDialog.current?.close();
     keep(downloadButton.current);
   };

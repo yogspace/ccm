@@ -3,18 +3,20 @@
 import { useState } from "react";
 import { TRACKING } from "../../stats/config";
 import { atlasKey, countryName, languageName } from "../../stats/country-codes";
-import { journeysOf } from "../../stats/journeys";
-import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
 import type { Visit } from "../../stats/visit-matrix";
 import { countryFlag } from "../../stats/visit-name";
 import { VisitMatrix } from "../visit-matrix";
 import { BarList, barTable, ChartCard } from "./charts";
-import { inWindow, rangeWindow, useAnalytics, type ViewRow } from "./data";
+import {
+  inWindow,
+  rangeWindow,
+  toggleFilter,
+  useAnalytics,
+  type ViewRow,
+} from "./data";
 import { GeoMap } from "./geo-map";
-import { Overlay } from "./journey-overlay";
 import { fmt, Loading, MUTED, Note, Switches } from "./parts";
-import { VisitBrowser } from "./visit-browser";
 
 /**
  * Where people come from (`TRACKING.origin`): the world shaded by country –
@@ -83,12 +85,11 @@ const Readout = ({
 };
 
 export const AnalyticsLocations = () => {
-  const { data, range, focus } = useAnalytics();
+  const { data, range, focus, filters } = useAnalytics();
   const [zoom, setZoom] = useState<"views" | "world">("views");
   // The level picked – null: the finest one with data.
   const [level, setLevel] = useState<Level | null>(null);
   // The country whose visitors are open – its ISO code (`TRACKING.visits`).
-  const [opened, setOpened] = useState<string | null>(null);
   if (!data) return <Loading />;
 
   const w = rangeWindow(range, data.lastDigestAt);
@@ -120,24 +121,17 @@ export const AnalyticsLocations = () => {
     .map(([code, rows]) => ({
       name: `${countryFlag(code)} ${countryName(code)}`.trim(),
       value: rows.length,
-      title: TRACKING.visits
-        ? `${countryName(code)} (${code}) – click for its visitors`
-        : `${countryName(code)} (${code})`,
+      title: `${countryName(code)} (${code}) – click to narrow everything down`,
       key: code,
     }));
   const languages = tally(views.map((row) => row.language).filter(Boolean)).map(
-    ([code, value]) => ({ name: languageName(code), value, title: code })
+    ([code, value]) => ({
+      name: languageName(code),
+      value,
+      title: code,
+      key: code,
+    })
   );
-
-  // The opened country's visitors – views with a visit id only, as in
-  // Visitors.
-  const visitors =
-    TRACKING.visits && opened
-      ? journeysOf(
-          (byCountry.get(opened) ?? []).filter((row) => row.visit),
-          pathLabel
-        )
-      : [];
 
   // The heatmap: every located view as page × place – the grid of Visitors,
   // the place standing where the device stands there.
@@ -199,11 +193,10 @@ export const AnalyticsLocations = () => {
               <GeoMap
                 countries={shaded}
                 details={readout}
-                onPick={
-                  TRACKING.visits
-                    ? (key) => setOpened(codeOf.get(key) ?? null)
-                    : undefined
-                }
+                onPick={(key) => {
+                  const code = codeOf.get(key);
+                  if (code) toggleFilter("country", code);
+                }}
                 unit="page views"
                 zoom={zoom}
               />
@@ -212,11 +205,10 @@ export const AnalyticsLocations = () => {
               <BarList
                 entries={countries}
                 limit={10}
-                onPick={
-                  TRACKING.visits
-                    ? (entry) => setOpened(entry.key ?? null)
-                    : undefined
+                onPick={(entry) =>
+                  entry.key && toggleFilter("country", entry.key)
                 }
+                picked={filters.country ?? null}
               />
             </ChartCard>
           </div>
@@ -242,28 +234,16 @@ export const AnalyticsLocations = () => {
             table={barTable(languages, "Language")}
             title="Languages"
           >
-            <BarList entries={languages} limit={10} />
+            <BarList
+              entries={languages}
+              limit={10}
+              onPick={(entry) =>
+                entry.key && toggleFilter("language", entry.key)
+              }
+              picked={filters.language ?? null}
+            />
           </ChartCard>
         </>
-      )}
-      {opened && (
-        <Overlay
-          icon={
-            <span aria-hidden="true" style={{ fontSize: 34, lineHeight: 1 }}>
-              {countryFlag(opened)}
-            </span>
-          }
-          maxWidth={860}
-          onClose={() => setOpened(null)}
-          subtitle={`${fmt(visitors.length)} ${visitors.length === 1 ? "visitor" : "visitors"} · ${fmt(byCountry.get(opened)?.length ?? 0)} page views`}
-          title={countryName(opened)}
-        >
-          <VisitBrowser
-            journeys={visitors}
-            key={opened}
-            within={countryName(opened)}
-          />
-        </Overlay>
       )}
       <Note>
         <span style={{ color: MUTED }}>

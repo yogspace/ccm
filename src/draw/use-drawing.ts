@@ -242,7 +242,7 @@ export const useDrawing = () => {
       repaint();
       select(null);
       commit();
-      trackEvent("svg-import");
+      trackEvent("svg-import", { origin: "import" });
     } catch (error) {
       importFailed(error);
     } finally {
@@ -278,7 +278,7 @@ export const useDrawing = () => {
         },
         { strokes: strokes.map((_, i) => first + i), rings: [] }
       );
-      trackEvent("template");
+      trackEvent("template", { origin: "template", ref: preset.id });
     } catch (error) {
       importFailed(error);
     }

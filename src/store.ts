@@ -11,6 +11,7 @@
 
 import { flushSync } from "react-dom";
 import { proxy, ref, snapshot, subscribe, useSnapshot } from "valtio";
+import { trackShapeEvent } from "./analytics";
 import {
   bakeCookie,
   jarClosed,
@@ -194,6 +195,10 @@ export const initial = { drawing: blank.drawing, trace: false };
  * paints what came (use-drawing.ts).
  */
 export const boot = async () => {
+  // Opened by a short link: its code, before it is made whole.
+  const code = new URLSearchParams(window.location.hash.replace(/^#/, "")).get(
+    "k"
+  );
   await resolveShortShape();
   const shared = readHash(window.location.hash);
   const jar = loadJar();
@@ -211,6 +216,19 @@ export const boot = async () => {
   // A short link whose model is gone (short-shape.ts): said right away.
   if (shortShapeMissing()) store.inputError = "gone";
   store.booted += 1;
+  // The statistics: a cutter opened – from the jar (openCookie), a short
+  // link or a link with the drawing in it. Only its fingerprint goes.
+  if (!isEmptyDrawing(shared.drawing)) {
+    const fromJar = window.history.state?.from === "jar";
+    void trackShapeEvent(
+      "cutter-opened",
+      fromJar
+        ? { origin: "jar" }
+        : code
+          ? { origin: "short-link", ref: code }
+          : { origin: "link" }
+    );
+  }
 };
 
 // ---------- Actions ----------
@@ -400,7 +418,9 @@ export const setJarOpen = (open: boolean) => {
 /** Opens a saved creation: its link, loaded afresh (Back returns). */
 export const openCookie = (hash: string) => {
   const { pathname, search } = window.location;
-  window.history.pushState(null, "", `${pathname}${search}${hash}`);
+  // The history entry says where it came from – the statistics count it as
+  // opened from the jar (boot), with nothing kept on the device.
+  window.history.pushState({ from: "jar" }, "", `${pathname}${search}${hash}`);
   window.location.reload();
 };
 

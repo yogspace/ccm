@@ -41,7 +41,32 @@ export const ACTIONS = {
     en: "Cookies renamed",
     de: "Kekse umbenannt",
   },
+  "cutter-opened": {
+    en: "Cutters opened from a link",
+    de: "Ausstecher über einen Link geöffnet",
+  },
+  "drawing-started": {
+    en: "Started drawing",
+    de: "Angefangen zu zeichnen",
+  },
 } as const;
+
+/**
+ * Where the shape of an action came from: a link with the drawing in it, a
+ * short link (`ref` its code), the jar, a template (`ref` its id), an SVG
+ * imported – or drawn on the spot.
+ */
+export const ORIGINS = [
+  "link",
+  "short-link",
+  "jar",
+  "template",
+  "import",
+  "drawn",
+] as const;
+export type Origin = (typeof ORIGINS)[number];
+export const isOrigin = (value: unknown): value is Origin =>
+  typeof value === "string" && (ORIGINS as readonly string[]).includes(value);
 
 export type ActionName = keyof typeof ACTIONS;
 
@@ -55,7 +80,13 @@ type Label = { en: string; de: string };
 export const ACTION_GROUPS: { title: Label; names: ActionName[] }[] = [
   {
     title: { en: "Making", de: "Erstellen" },
-    names: ["cookie-saved", "template", "svg-import"],
+    names: [
+      "cutter-opened",
+      "drawing-started",
+      "template",
+      "svg-import",
+      "cookie-saved",
+    ],
   },
   {
     title: { en: "Downloads", de: "Downloads" },

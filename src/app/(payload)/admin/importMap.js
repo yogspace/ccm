@@ -38,6 +38,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { AnalyticsOverview as AnalyticsOverview_a0624fd016c2f8942a26ade7dd283502 } from '@/fields/analytics/overview'
+import { AnalyticsCutters as AnalyticsCutters_fdf71023c921b01b4eb1fb9998d33b53 } from '@/fields/analytics/cutters'
 import { AnalyticsVisitors as AnalyticsVisitors_34f7beb10cb81b9a70cea51140b0b6c1 } from '@/fields/analytics/visitors'
 import { AnalyticsLocations as AnalyticsLocations_01c0334ece4db00ba883b6b11090857f } from '@/fields/analytics/locations'
 import { AnalyticsActions as AnalyticsActions_ad6a542d4ec8235306b47d90f6274019 } from '@/fields/analytics/actions'
@@ -93,6 +94,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/fields/analytics/overview#AnalyticsOverview": AnalyticsOverview_a0624fd016c2f8942a26ade7dd283502,
+  "@/fields/analytics/cutters#AnalyticsCutters": AnalyticsCutters_fdf71023c921b01b4eb1fb9998d33b53,
   "@/fields/analytics/visitors#AnalyticsVisitors": AnalyticsVisitors_34f7beb10cb81b9a70cea51140b0b6c1,
   "@/fields/analytics/locations#AnalyticsLocations": AnalyticsLocations_01c0334ece4db00ba883b6b11090857f,
   "@/fields/analytics/actions#AnalyticsActions": AnalyticsActions_ad6a542d4ec8235306b47d90f6274019,

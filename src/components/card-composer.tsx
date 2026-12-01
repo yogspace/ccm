@@ -2,7 +2,7 @@ import { ArrowUpRight, Check, Share2 } from "lucide-react";
 import { type CSSProperties, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
-import { trackEvent } from "../analytics";
+import { trackShapeEvent } from "../analytics";
 import { cn } from "../cn";
 import { GREETING_LIMITS, type Greeting } from "../greeting";
 import { useCardColor } from "../site-context";
@@ -245,7 +245,7 @@ const CardComposer = ({ greeting, onChange, picture }: Props) => {
               kind="primary"
               onClick={() => {
                 setCreated({ link: greetingLink(greeting, lang), creation });
-                trackEvent("card-created");
+                trackShapeEvent("card-created");
               }}
               type="button"
             >

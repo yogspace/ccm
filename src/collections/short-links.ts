@@ -215,7 +215,8 @@ export const ShortLinks: CollectionConfig = {
       unique: true,
       index: true,
       access: { update: () => false },
-      admin: { readOnly: true },
+      // Not among the list's filters – the search finds a code.
+      admin: { readOnly: true, disableListFilter: true },
     },
     {
       // Its address on the site, to open.
@@ -246,6 +247,8 @@ export const ShortLinks: CollectionConfig = {
       access: { update: () => false },
       admin: {
         readOnly: true,
+        // Not among the list's filters.
+        disableListFilter: true,
         description: "None: made here – for a MakerWorld kit or from a link.",
       },
     },

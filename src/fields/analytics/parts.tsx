@@ -137,6 +137,10 @@ export const StatTile = ({
       background: "var(--theme-elevation-50)",
       border: "1px solid var(--theme-elevation-100)",
       borderRadius: "var(--style-radius-m)",
+      // A column: the course at the bottom, level across a row whether a
+      // comparison stands above it or not.
+      display: "flex",
+      flexDirection: "column",
       padding: "14px 16px",
     }}
   >
@@ -188,7 +192,7 @@ export const StatTile = ({
         {detail}
       </div>
     )}
-    {children}
+    {children && <div style={{ marginTop: "auto" }}>{children}</div>}
   </div>
 );
 

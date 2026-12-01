@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { trackEvent } from "../analytics";
+import { trackShapeEvent } from "../analytics";
 import { Crumbs } from "../components/cookie-fx";
 import CookieIcon from "../components/cookie-icon";
 import RingText from "../components/ring-text";
@@ -116,7 +116,7 @@ const CardPage = () => {
     // Turned to the back: a fresh cookie – set while the back is still
     // hidden, so a bitten one never vanishes in view.
     if (!flipped) reset();
-    if (turns === 0) trackEvent("card-turned");
+    if (turns === 0) trackShapeEvent("card-turned");
   };
 
   // One screen without scrolling: who it is for, the card with the cutter

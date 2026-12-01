@@ -1,7 +1,7 @@
 import { Download, ImageDown, RotateCw, Share2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { trackEvent } from "../analytics";
+import { trackShapeEvent } from "../analytics";
 import { cn } from "../cn";
 import Button from "../components/button";
 import CookieIcon from "../components/cookie-icon";
@@ -75,7 +75,9 @@ const CardActions = ({
         : toStl(mesh),
       file
     );
-    trackEvent(format === "3mf" ? "card-download-3mf" : "card-download-stl");
+    trackShapeEvent(
+      format === "3mf" ? "card-download-3mf" : "card-download-stl"
+    );
     downloadDialog.current?.close();
   };
 
@@ -87,7 +89,7 @@ const CardActions = ({
   const sharePicture = () => {
     const url = window.location.href;
     const text = `${heading}\n${url}`;
-    trackEvent("card-picture");
+    trackShapeEvent("card-picture");
     const failed = (error: unknown) => {
       // Cancelling the share menu is not an error.
       if (!(error instanceof DOMException && error.name === "AbortError")) {
@@ -112,7 +114,7 @@ const CardActions = ({
 
   const savePicture = () => {
     if (!picture) return;
-    trackEvent("card-picture");
+    trackShapeEvent("card-picture");
     download(picture, picture.name);
   };
 

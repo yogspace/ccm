@@ -3,15 +3,7 @@
 import { ACTION_GROUPS, ACTION_NAMES, actionLabel } from "../../stats/actions";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
-import {
-  type BarEntry,
-  BarList,
-  barTable,
-  ChartCard,
-  deviceSlices,
-  Key,
-  Ring,
-} from "./charts";
+import { type BarEntry, BarList, barTable, ChartCard, Key } from "./charts";
 import { inWindow, rangeWindow, useAnalytics } from "./data";
 import { fmt, Loading, MUTED, Note, TEXT } from "./parts";
 
@@ -27,7 +19,8 @@ const ALL_GROUPS = [
 /**
  * What people did, by group (stats/actions.ts) – in the
  * range from the sidebar (or the hour or day chosen in the chart), each
- * against the same span before. Where it happened, and on which devices.
+ * against the same span before, and where it happened. Which device: the
+ * Devices ring in Visitors narrows everything, these too.
  */
 export const AnalyticsActions = () => {
   const { data, range, focus } = useAnalytics();
@@ -70,10 +63,28 @@ export const AnalyticsActions = () => {
     ...all.map((entry) => Math.max(entry.value, entry.before ?? 0))
   );
 
+  // Which templates are used – by the visits that inserted each.
+  const perTemplate = new Map<string, Set<string>>();
+  for (const row of actions) {
+    if (row.name !== "template" || !row.ref) continue;
+    const visits = perTemplate.get(row.ref) ?? new Set<string>();
+    visits.add(row.visit ?? String(row.id ?? row.createdAt));
+    perTemplate.set(row.ref, visits);
+  }
+  const templates: BarEntry[] = [...perTemplate.entries()]
+    .map(([ref, visits]) => ({
+      name: data.cutters.get(`template:${ref}`)?.name ?? "Template",
+      value: visits.size,
+      key: ref,
+    }))
+    .sort((a, b) => b.value - a.value);
+  const untold = actions.filter(
+    (row) => row.name === "template" && !row.ref
+  ).length;
+
   const pages = tally(actions.map((row) => pathLabel(row.path ?? "—"))).map(
     ([name, value]) => ({ name, value })
   );
-  const devices = deviceSlices(actions.map((row) => row.device));
 
   return (
     <div className="stats-viz">
@@ -132,19 +143,29 @@ export const AnalyticsActions = () => {
               ))}
             </div>
           </ChartCard>
+          {/* Which device: the Devices ring in Visitors filters this too. */}
           {actions.length > 0 && (
             <div className="stats-viz__grid">
               <ChartCard table={barTable(pages, "Page")} title="On which page">
                 <BarList entries={pages} />
               </ChartCard>
               <ChartCard
-                table={{
-                  head: ["Device", "Actions"],
-                  rows: devices.map((slice) => [slice.name, slice.value]),
-                }}
-                title="On which device"
+                aside="visits that inserted it"
+                table={barTable(templates, "Template")}
+                title="Templates"
               >
-                <Ring slices={devices} unit="actions" />
+                {templates.length > 0 ? (
+                  <BarList entries={templates} />
+                ) : (
+                  <p style={{ color: MUTED, fontSize: 13, margin: 0 }}>
+                    No template inserted in this range.
+                  </p>
+                )}
+                {untold > 0 && (
+                  <p style={{ color: MUTED, fontSize: 12, margin: "10px 0 0" }}>
+                    {fmt(untold)} more from before it was noted which one.
+                  </p>
+                )}
               </ChartCard>
             </div>
           )}

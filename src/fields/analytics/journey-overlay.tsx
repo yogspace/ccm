@@ -161,10 +161,30 @@ const partlyLoggedIn = (journey: Journey) =>
  * `TRACKING.timing` also how long it was visible and when it was left.
  * Logged in on some pages only, those pages say so.
  */
-export const VisitTimeline = ({ journey }: { journey: Journey }) => (
+export type TimelineEvent = {
+  at: number;
+  mark: string;
+  text: string;
+  sub: string | null;
+  kept: boolean;
+};
+
+export const VisitTimeline = ({
+  journey,
+  events = [],
+}: {
+  journey: Journey;
+  /** What was done on each page – listed under it, in order. */
+  events?: TimelineEvent[];
+}) => (
   <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
     {journey.steps.map((step, i) => {
       const last = i === journey.steps.length - 1;
+      const next = journey.steps[i + 1]?.at ?? Number.POSITIVE_INFINITY;
+      // The first page takes what came before it too (clocks differ a little).
+      const here = events.filter(
+        (event) => (i === 0 || event.at >= step.at) && event.at < next
+      );
       const time =
         TRACKING.timing && step.seconds !== null
           ? [
@@ -257,6 +277,61 @@ export const VisitTimeline = ({ journey }: { journey: Journey }) => (
               >
                 {time}
               </span>
+            )}
+            {here.length > 0 && (
+              <ul
+                style={{
+                  display: "grid",
+                  gap: 6,
+                  listStyle: "none",
+                  margin: "8px 0 0",
+                  padding: 0,
+                }}
+              >
+                {here.map((event, k) => (
+                  <li
+                    key={`${event.at}-${k.toString()}`}
+                    style={{
+                      alignItems: "baseline",
+                      display: "grid",
+                      gap: "0 8px",
+                      gridTemplateColumns: "16px minmax(0, 1fr) auto",
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        color: event.kept
+                          ? "var(--theme-success-500)"
+                          : "var(--viz-1)",
+                        fontSize: 12,
+                        textAlign: "center",
+                      }}
+                    >
+                      {event.mark}
+                    </span>
+                    <span style={{ display: "grid", minWidth: 0 }}>
+                      <span style={{ color: INK, fontSize: 13 }}>
+                        {event.text}
+                      </span>
+                      {event.sub && (
+                        <span style={{ color: MUTED, fontSize: 11.5 }}>
+                          {event.sub}
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      style={{
+                        color: MUTED,
+                        fontSize: 11.5,
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {clock(event.at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </span>
           <span

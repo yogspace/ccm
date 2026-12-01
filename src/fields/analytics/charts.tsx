@@ -584,14 +584,21 @@ export const timeTable = (points: TimePoint[], unit: string) => {
 // ─── Sparkline: a figure's course ────────────────────────────────────────────
 
 /**
- * The course behind a figure, small and quiet: grey, the last value as the
- * accent dot.
+ * The course behind a figure, small: the range in the accent, the period
+ * before as a grey line on the same scale, the last value as a dot.
  */
-export const Sparkline = ({ values }: { values: number[] }) => {
+export const Sparkline = ({
+  values,
+  before,
+}: {
+  values: number[];
+  /** The same moments of the period before – the grey line. */
+  before?: number[] | null;
+}) => {
   const [ref, width] = useWidth<HTMLDivElement>();
   const h = 30;
   const n = values.length;
-  const max = Math.max(1, ...values);
+  const max = Math.max(1, ...values, ...(before ?? []));
   const xOf = (i: number) =>
     n <= 1 ? width / 2 : 3 + (i / (n - 1)) * (width - 6);
   const yOf = (v: number) => 4 + (h - 8) * (1 - v / max);
@@ -604,13 +611,23 @@ export const Sparkline = ({ values }: { values: number[] }) => {
           style={{ display: "block", overflow: "visible" }}
           width={width}
         >
+          {before && before.length === n && (
+            <path
+              d={smooth(before.map((v, i): XY => [xOf(i), yOf(v)]))}
+              fill="none"
+              stroke="var(--viz-before)"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+            />
+          )}
           <path
             d={smooth(values.map((v, i): XY => [xOf(i), yOf(v)]))}
             fill="none"
-            stroke="var(--viz-other)"
+            stroke="var(--viz-1)"
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeWidth={1.5}
+            strokeWidth={2}
           />
           <circle
             cx={xOf(n - 1)}
@@ -658,7 +675,19 @@ export type Slice = { name: string; value: number; color: string };
  * languages – as a ring with the total in the middle (the part's own, while pointed at), and a
  * legend with every number and share beside it.
  */
-export const Ring = ({ slices, unit }: { slices: Slice[]; unit: string }) => {
+export const Ring = ({
+  slices,
+  unit,
+  onPick,
+  picked = null,
+}: {
+  slices: Slice[];
+  unit: string;
+  /** Makes every part a filter (data.ts `toggleFilter`). */
+  onPick?: (slice: Slice) => void;
+  /** The part filtered by – marked. */
+  picked?: string | null;
+}) => {
   const [active, setActive] = useState<number | null>(null);
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
   const size = 132;
@@ -756,17 +785,24 @@ export const Ring = ({ slices, unit }: { slices: Slice[]; unit: string }) => {
         {slices.map((slice, i) => (
           <li key={slice.name}>
             <button
+              aria-pressed={onPick ? picked === slice.name : undefined}
               onBlur={() => setActive(null)}
+              onClick={onPick ? () => onPick(slice) : undefined}
               onFocus={() => setActive(i)}
               onPointerEnter={() => setActive(i)}
               onPointerLeave={() => setActive(null)}
               style={{
                 alignItems: "center",
-                background: active === i ? "var(--theme-elevation-50)" : "none",
+                background:
+                  picked === slice.name
+                    ? "var(--theme-elevation-100)"
+                    : active === i
+                      ? "var(--theme-elevation-50)"
+                      : "none",
                 border: "none",
                 borderRadius: 6,
                 color: TEXT,
-                cursor: "default",
+                cursor: onPick ? "pointer" : "default",
                 display: "flex",
                 font: "inherit",
                 fontSize: 13,
@@ -861,6 +897,8 @@ export type BarEntry = {
   key?: string;
   /** A small mark after the name (parts.tsx `Badge`, dashed). */
   tag?: string;
+  /** A mark before the name – a source's logo, say. */
+  icon?: ReactNode;
 };
 
 const ARROWS = { up: "▲", down: "▼", same: "=" } as const;
@@ -879,6 +917,7 @@ export const BarList = ({
   legend = true,
   format = fmt,
   onPick,
+  picked = null,
 }: {
   entries: BarEntry[];
   /** How a value reads – a count by default. */
@@ -889,8 +928,10 @@ export const BarList = ({
   max?: number;
   /** The “before” key below – off where the card shows it once. */
   legend?: boolean;
-  /** Makes every row a button – e.g. a country opens its visitors. */
+  /** Makes every row a button – a filter (data.ts `toggleFilter`). */
   onPick?: (entry: BarEntry) => void;
+  /** The row filtered by (its `key`, else its name) – marked. */
+  picked?: string | null;
 }) => {
   const [expanded, setExpanded] = useState(false);
   if (!entries.length) {
@@ -942,7 +983,12 @@ export const BarList = ({
                   : `${entry.title ?? entry.name}: ${format(entry.value)} (before: ${format(entry.before)})`
               }
             >
-              <Pickable onPick={onPick ? () => onPick(entry) : undefined}>
+              <Pickable
+                onPick={onPick ? () => onPick(entry) : undefined}
+                pressed={
+                  picked !== null && (entry.key ?? entry.name) === picked
+                }
+              >
                 <div
                   style={{
                     alignItems: "baseline",
@@ -952,6 +998,17 @@ export const BarList = ({
                     marginBottom: 4,
                   }}
                 >
+                  {entry.icon && (
+                    <span
+                      style={{
+                        alignSelf: "center",
+                        color: TEXT,
+                        display: "inline-flex",
+                      }}
+                    >
+                      {entry.icon}
+                    </span>
+                  )}
                   <span
                     style={{
                       color: TEXT,
@@ -1071,10 +1128,17 @@ export const BarList = ({
 /** A bar row as a button where it can be picked – else just its content. */
 const Pickable = ({
   onPick,
+  pressed = false,
   children,
-}: PropsWithChildren<{ onPick?: () => void }>) =>
+}: PropsWithChildren<{ onPick?: () => void; pressed?: boolean }>) =>
   onPick ? (
-    <button className="stats-viz__pick" onClick={onPick} type="button">
+    <button
+      aria-pressed={pressed}
+      className="stats-viz__pick"
+      onClick={onPick}
+      title={pressed ? "Click again to lift the filter" : undefined}
+      type="button"
+    >
       {children}
     </button>
   ) : (

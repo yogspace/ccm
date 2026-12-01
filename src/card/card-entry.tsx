@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { I18nextProvider } from "react-i18next";
-import { trackView } from "../analytics";
+import { trackShapeEvent, trackView } from "../analytics";
 import { type Assets, AssetsContext } from "../assets";
 import { setCookieColors } from "../cookies/dough";
 import { createI18n, followLanguage } from "../i18n";
@@ -12,6 +12,18 @@ import type { Texts } from "../translations/defaults";
 import CardPage from "./card-page";
 
 trackView();
+// The statistics: the card's cutter opened – by a short link (its code; the
+// admin knows its shape) or a link with the drawing in it.
+{
+  const query = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const code = query.get("k");
+  if (code || query.has("s")) {
+    void trackShapeEvent(
+      "cutter-opened",
+      code ? { origin: "short-link", ref: code } : { origin: "link" }
+    );
+  }
+}
 
 // Render once Pally is there – the ring text is measured in it.
 const fontReady = Promise.race([

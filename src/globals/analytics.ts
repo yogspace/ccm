@@ -43,6 +43,11 @@ export const Analytics: GlobalConfig = {
       "@/fields/analytics/overview#AnalyticsOverview"
     ),
     section(
+      "Cutters",
+      "cutters",
+      "@/fields/analytics/cutters#AnalyticsCutters"
+    ),
+    section(
       "Visitors",
       "visitors",
       "@/fields/analytics/visitors#AnalyticsVisitors"

@@ -1,4 +1,5 @@
 import { type PointerEvent, useRef, useState } from "react";
+import { trackDrawingStarted } from "../analytics";
 import { applyEraser, EMBOSS_INK } from "../drawing";
 import type { Point } from "../geometry/outline";
 import { store } from "../store";
@@ -165,6 +166,8 @@ export const usePen = (
       : { ...drawing.current, strokes: [...drawing.current.strokes, stroke] };
     repaint();
     commit();
+    // The statistics: someone draws (once per page load).
+    if (!state.erasing) trackDrawingStarted();
   };
 
   /** A line just begun goes – two fingers took over instead. */

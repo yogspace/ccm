@@ -916,6 +916,12 @@ html[data-theme="dark"] .stats-viz {
   background: none;
   border: none;
   border-radius: 4px;
+  // A filter by this row: marked, with room around the bar.
+  &[aria-pressed="true"] {
+    background: var(--theme-elevation-100);
+    box-shadow: 0 0 0 6px var(--theme-elevation-100);
+  }
+
   color: inherit;
   cursor: pointer;
   display: block;

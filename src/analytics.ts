@@ -1,11 +1,15 @@
-import type { ActionName } from "./stats/actions";
+import { modelOf } from "./account/rules";
+import type { ActionName, Origin } from "./stats/actions";
 import { TRACKING } from "./stats/config";
+import { shapeFingerprint } from "./stats/fingerprint";
 
 /**
  * Anonymous statistics from the browser: a page view per load, and the
  * actions that matter (downloads, sharing, cards …). Only the page and the
  * referrer are sent – the server boils them down to coarse groups (see
- * collections/page-views.ts). Never the drawing, a name or a message.
+ * collections/page-views.ts). Never the drawing, a name or a message: of the
+ * creation only a fingerprint of its shape (stats/fingerprint.ts) and where
+ * it came from.
  *
  * With the options in stats/config.ts also: a random visit id, kept ONLY in
  * this module's memory (no cookie, no storage – a reload or a new tab starts
@@ -68,5 +72,41 @@ export const trackView = () => {
   });
 };
 
-export const trackEvent = (name: ActionName) =>
-  send("/next/action", { name, path: window.location.pathname });
+type Extra = { shape?: string; origin?: Origin; ref?: string };
+
+/** An action – in this page load's visit, like its page views. */
+export const trackEvent = (name: ActionName, extra: Extra = {}) =>
+  send("/next/action", {
+    name,
+    path: window.location.pathname,
+    ...(visit && { visit }),
+    ...extra,
+  });
+
+/**
+ * An action about a creation – with the fingerprint of its shape (the
+ * link's `s`), never the shape itself. `hash`: the creation's link, the
+ * page's own by default.
+ */
+export const trackShapeEvent = async (
+  name: ActionName,
+  extra: Omit<Extra, "shape"> = {},
+  hash = window.location.hash
+) => {
+  const model = modelOf(hash);
+  let shape: string | undefined;
+  try {
+    shape = model ? await shapeFingerprint(model) : undefined;
+  } catch {
+    // No Web Crypto (an old browser): counted without the shape.
+  }
+  trackEvent(name, { ...extra, ...(shape && { shape }) });
+};
+
+let drew = false;
+/** The first stroke of this page load – once. */
+export const trackDrawingStarted = () => {
+  if (drew) return;
+  drew = true;
+  trackEvent("drawing-started", { origin: "drawn" });
+};
