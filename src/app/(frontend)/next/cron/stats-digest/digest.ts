@@ -6,7 +6,7 @@ import { atlasKey, countryName, languageName } from "@/stats/country-codes";
 import { type JourneyRow, journeysOf } from "@/stats/journeys";
 import { pageParts, pathLabel } from "@/stats/page-names";
 import { tally } from "@/stats/tally";
-import { deviceName } from "@/stats/visit-matrix";
+import { deviceProfile } from "@/stats/visit-matrix";
 import { countryFlag } from "@/stats/visit-name";
 import {
   CHART_ID,
@@ -130,7 +130,7 @@ export const buildDigest = async (
   );
   const sourceRows = rows.filter((r) => r.referrer !== "internal");
   const bySource = tally(sourceRows.map((r) => r.referrer));
-  const byDevice = tally(rows.map(deviceName));
+  const byDevice = tally(rows.map(deviceProfile));
 
   const counts = new Map(tally(actions.map((row) => row.name)));
   const countsBefore = new Map(

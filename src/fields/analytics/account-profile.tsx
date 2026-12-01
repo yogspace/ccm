@@ -5,9 +5,9 @@ import { countryName } from "../../stats/country-codes";
 import { journeysOf } from "../../stats/journeys";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
-import { deviceName } from "../../stats/visit-matrix";
+import { deviceProfile } from "../../stats/visit-matrix";
 import { countryFlag } from "../../stats/visit-name";
-import { BarList } from "./charts";
+import { BarList, InlineCounts } from "./charts";
 import { useAnalytics } from "./data";
 import { cutterKey, visitKey } from "./filters";
 import { FUNNEL } from "./insights";
@@ -50,7 +50,7 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
   const lastOn = new Map<string, number>();
   for (const view of views) {
     const at = new Date(view.createdAt).getTime();
-    const profile = deviceName(view);
+    const profile = deviceProfile(view);
     lastOn.set(profile, Math.max(lastOn.get(profile) ?? 0, at));
   }
   const devices = tally(journeys.map((j) => j.device)).map(
@@ -151,12 +151,17 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
             ))}
           </dl>
           <h4 className="stats-viz__eyebrow">Devices</h4>
-          <BarList entries={devices} legend={false} limit={6} />
+          <BarList bars={false} entries={devices} legend={false} limit={6} />
         </div>
         <section className="stats-viz__visitor-path">
           <h4 className="stats-viz__eyebrow">Cutters</h4>
           {cutterRows.length > 0 ? (
-            <BarList entries={cutterRows} legend={false} limit={8} />
+            <BarList
+              bars={false}
+              entries={cutterRows}
+              legend={false}
+              limit={8}
+            />
           ) : (
             <p style={{ color: MUTED, fontSize: 13, margin: 0 }}>
               None yet – counted since the fingerprint of a shape is sent.
@@ -164,12 +169,12 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
           )}
           <div style={{ height: 16 }} />
           <h4 className="stats-viz__eyebrow">Where it came from</h4>
-          <BarList entries={sources} legend={false} limit={6} />
+          <InlineCounts entries={sources} />
           {countries.length > 0 && (
             <>
               <div style={{ height: 16 }} />
               <h4 className="stats-viz__eyebrow">Countries</h4>
-              <BarList entries={countries} legend={false} limit={4} />
+              <InlineCounts entries={countries} />
             </>
           )}
         </section>

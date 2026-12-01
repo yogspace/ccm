@@ -1,5 +1,5 @@
 import { TRACKING } from "./config";
-import { deviceName } from "./visit-matrix";
+import { browserName, deviceProfile } from "./visit-matrix";
 import { visitName } from "./visit-name";
 
 /**
@@ -133,10 +133,10 @@ export const journeysOf = (
       return {
         key,
         name: TRACKING.visits && first.visit ? visitName(first.visit) : SINGLE,
-        device: deviceName(first),
+        device: deviceProfile(first),
         deviceClass: first.device || null,
         os: first.os || null,
-        browser: first.browser || null,
+        browser: browserName(first.browser),
         language: first.language || null,
         source: first.referrer || "—",
         country: first.country || null,

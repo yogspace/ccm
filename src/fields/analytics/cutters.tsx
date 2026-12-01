@@ -8,7 +8,7 @@ import { journeysOf } from "../../stats/journeys";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
 import { countryFlag } from "../../stats/visit-name";
-import { BarList, ChartCard } from "./charts";
+import { ChartCard, InlineCounts } from "./charts";
 import {
   type ActionRow,
   inWindow,
@@ -475,15 +475,15 @@ const CutterProfile = ({
         </div>
         <section className="stats-viz__visitor-path">
           <h4 className="stats-viz__eyebrow">Where its visitors came from</h4>
-          <BarList entries={sources} legend={false} limit={6} />
+          <InlineCounts entries={sources} />
           <div style={{ height: 16 }} />
           <h4 className="stats-viz__eyebrow">Devices</h4>
-          <BarList entries={devices} legend={false} limit={4} />
+          <InlineCounts entries={devices} />
           {countries.length > 0 && (
             <>
               <div style={{ height: 16 }} />
               <h4 className="stats-viz__eyebrow">Countries</h4>
-              <BarList entries={countries} legend={false} limit={6} />
+              <InlineCounts entries={countries} />
             </>
           )}
         </section>

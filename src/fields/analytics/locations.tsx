@@ -235,6 +235,7 @@ export const AnalyticsLocations = () => {
             title="Languages"
           >
             <BarList
+              bars={false}
               entries={languages}
               limit={10}
               onPick={(entry) =>

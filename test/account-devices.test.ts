@@ -120,8 +120,9 @@ describe("deviceTotals", () => {
       null,
     ]);
     expect(totals.accounts).toBe(2);
-    expect(totals.profiles.get("desktop · macOS · Chrome 141")).toBe(2);
-    expect(totals.profiles.get("mobile · iOS 18 · Safari 18")).toBe(1);
+    // Counted without the browser's version (stats/visit-matrix.ts `deviceProfile`).
+    expect(totals.profiles.get("desktop · macOS · Chrome")).toBe(2);
+    expect(totals.profiles.get("mobile · iOS 18 · Safari")).toBe(1);
     expect(totals.classes.get("desktop")).toBe(2);
     expect(totals.classes.get("mobile")).toBe(1);
   });

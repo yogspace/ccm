@@ -1,5 +1,5 @@
 import { browserLabel, deviceClass, osLabel } from "../stats/device-class";
-import { deviceName } from "../stats/visit-matrix";
+import { deviceName, deviceProfile } from "../stats/visit-matrix";
 
 /**
  * The devices an account was used on – as coarse as the statistics name
@@ -101,7 +101,8 @@ export const deviceTotals = (stored: unknown[]): AccountDeviceTotals => {
     const devices = accountDevices(list);
     if (devices.length === 0) continue;
     accounts++;
-    for (const profile of new Set(devices.map(profileOf))) {
+    // Counted as the statistics show profiles – without the browser's version.
+    for (const profile of new Set(devices.map(deviceProfile))) {
       bump(profiles, profile);
     }
     for (const kind of new Set(devices.map((d) => d.device))) {

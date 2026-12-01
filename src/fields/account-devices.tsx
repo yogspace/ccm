@@ -7,6 +7,24 @@ import type {
 } from "payload";
 import type { CSSProperties } from "react";
 import { type AccountDevice, accountDevices } from "../account/devices";
+import { browserName } from "../stats/visit-matrix";
+
+/**
+ * The devices as the statistics show them – the browser without its version
+ * (kept in the data, not told apart): the same profile once, last seen as
+ * its newest.
+ */
+const shown = (devices: AccountDevice[]) => {
+  const merged = new Map<string, AccountDevice>();
+  for (const device of devices) {
+    const browser = browserName(device.browser) ?? device.browser;
+    const key = `${device.device}|${device.os}|${browser}`;
+    const known = merged.get(key);
+    if (!known || device.seen > known.seen)
+      merged.set(key, { ...device, browser });
+  }
+  return [...merged.values()].sort((a, b) => b.seen.localeCompare(a.seen));
+};
 
 /**
  * An account's devices (collections/accounts.ts, account/devices.ts):
@@ -45,7 +63,7 @@ const Table = ({ devices }: { devices: AccountDevice[] }) => (
       </tr>
     </thead>
     <tbody>
-      {devices.map((device) => (
+      {shown(devices).map((device) => (
         <tr key={`${device.device}|${device.os}|${device.browser}`}>
           <td style={cell}>{device.device}</td>
           <td style={cell}>{device.os}</td>
@@ -87,11 +105,11 @@ export const AccountDevicesCell = ({ cellData }: DefaultCellComponentProps) => {
   const classes = [...new Set(devices.map((device) => device.device))];
   return (
     <span
-      title={devices
+      title={shown(devices)
         .map((device) => `${device.device} · ${device.os} · ${device.browser}`)
         .join("\n")}
     >
-      {devices.length} · {classes.join(", ")}
+      {shown(devices).length} · {classes.join(", ")}
     </span>
   );
 };

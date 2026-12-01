@@ -133,7 +133,9 @@ export const AnalyticsActions = () => {
                   >
                     {group.title}
                   </h5>
+                  {/* Bars in every group – they share one scale. */}
                   <BarList
+                    bars
                     entries={group.entries}
                     legend={false}
                     limit={20}
@@ -155,7 +157,7 @@ export const AnalyticsActions = () => {
                 title="Templates"
               >
                 {templates.length > 0 ? (
-                  <BarList entries={templates} />
+                  <BarList bars={false} entries={templates} />
                 ) : (
                   <p style={{ color: MUTED, fontSize: 13, margin: 0 }}>
                     No template inserted in this range.

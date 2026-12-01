@@ -42,6 +42,21 @@ export const deviceName = (row: {
 }): string =>
   [row.device, row.os, row.browser].filter(Boolean).join(" · ") || "—";
 
+/** A browser without its version – “Chrome 154” → “Chrome”. */
+export const browserName = (browser?: string | null) =>
+  browser ? browser.replace(/\s+\d+(?:\.\d+)*$/, "") : null;
+
+/**
+ * A device profile as the statistics show it: class, system and browser –
+ * the browser's version is kept with the rows (and accounts' devices), but
+ * not told apart here.
+ */
+export const deviceProfile = (row: {
+  device?: string | null;
+  os?: string | null;
+  browser?: string | null;
+}): string => deviceName({ ...row, browser: browserName(row.browser) });
+
 const bump = (map: Map<string, VisitCell>, key: string, at: number) => {
   const cell = map.get(key) ?? { count: 0, lastAt: 0 };
   cell.count += 1;

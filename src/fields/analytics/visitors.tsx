@@ -4,7 +4,7 @@ import { TRACKING } from "../../stats/config";
 import { journeysOf } from "../../stats/journeys";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
-import { deviceName } from "../../stats/visit-matrix";
+import { deviceProfile } from "../../stats/visit-matrix";
 import {
   BarList,
   barTable,
@@ -74,11 +74,11 @@ export const AnalyticsVisitors = () => {
   const loggedIn = new Map<string, number>();
   for (const row of views) {
     if (!row.account) continue;
-    const name = deviceName(row);
+    const name = deviceProfile(row);
     loggedIn.set(name, (loggedIn.get(name) ?? 0) + 1);
   }
   const loggedInViews = [...loggedIn.values()].reduce((a, b) => a + b, 0);
-  const profiles = tally(views.map(deviceName)).map(([name, value]) => {
+  const profiles = tally(views.map(deviceProfile)).map(([name, value]) => {
     const accounts = data.accountDevices.profiles.get(name) ?? 0;
     const signedIn = loggedIn.get(name) ?? 0;
     const about = [
@@ -201,12 +201,58 @@ export const AnalyticsVisitors = () => {
               table={barTable(loginRows, "Visits")}
               title="Logged in"
             >
-              <BarList
-                entries={loginRows}
-                legend={false}
-                onPick={(entry) => toggleFilter("login", entry.key ?? "in")}
-                picked={filters.login ?? null}
-              />
+              {/* One line: the share, and the two halves as filters. */}
+              <p
+                style={{
+                  color: "var(--theme-elevation-800)",
+                  fontSize: 14,
+                  margin: "0 0 12px",
+                }}
+              >
+                <strong style={{ color: "var(--theme-elevation-1000)" }}>
+                  {fmt(signedInVisitors)}
+                </strong>{" "}
+                of {fmt(journeys.length)} visits logged in
+                {journeys.length > 0 && (
+                  <span style={{ color: MUTED }}>
+                    {" "}
+                    ({Math.round((signedInVisitors / journeys.length) * 100)} %)
+                  </span>
+                )}
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {loginRows.map((row) => {
+                  const on = filters.login === row.key;
+                  return (
+                    <button
+                      aria-pressed={on}
+                      key={row.key}
+                      onClick={() => toggleFilter("login", row.key)}
+                      style={{
+                        background: on ? "var(--theme-elevation-150)" : "none",
+                        border: "1px solid var(--theme-elevation-150)",
+                        borderRadius: 999,
+                        color: "var(--theme-elevation-800)",
+                        cursor: "pointer",
+                        font: "inherit",
+                        fontSize: 12,
+                        padding: "3px 12px",
+                      }}
+                      title={
+                        on
+                          ? "Lift the filter"
+                          : `Only visits ${row.name.toLowerCase()}`
+                      }
+                      type="button"
+                    >
+                      {row.name}{" "}
+                      <strong style={{ color: "var(--theme-elevation-1000)" }}>
+                        {fmt(row.value)}
+                      </strong>
+                    </button>
+                  );
+                })}
+              </div>
               <p style={{ color: MUTED, fontSize: 12, margin: "10px 0 0" }}>
                 Only visits linked to an account with its consent – all others
                 stay anonymous. Which account: the visitors below.

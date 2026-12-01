@@ -66,7 +66,7 @@ describe("analytics filters", () => {
     expect(facts.get("a")).toMatchObject({
       source: "Pinterest",
       deviceClass: "mobile",
-      profile: "mobile · iOS 18 · Safari 27",
+      profile: "mobile · iOS 18 · Safari",
       account: "acc1",
     });
     expect([...(facts.get("b")?.cutters ?? [])]).toEqual(["bbbbbbbbbbbb"]);

@@ -657,7 +657,7 @@ export const Meter = ({ part, whole }: { part: number; whole: number }) => (
   >
     <div
       style={{
-        background: "var(--viz-1)",
+        background: "var(--theme-elevation-300)",
         borderRadius: 999,
         height: "100%",
         width: `${whole > 0 ? Math.max(2, (part / whole) * 100) : 0}%`,
@@ -886,6 +886,9 @@ export const pageSlices = (paths: (string | null | undefined)[]): Slice[] =>
 
 // ─── Bars: a ranking, optionally against before ──────────────────────────────
 
+/** A ranking's bars, quiet – the accent is for the row filtered by. */
+const QUIET = "var(--theme-elevation-300)";
+
 export type BarEntry = {
   name: string;
   value: number;
@@ -912,12 +915,13 @@ const ARROWS = { up: "▲", down: "▼", same: "=" } as const;
 export const BarList = ({
   entries,
   limit = 8,
-  color = "var(--viz-1)",
+  color = QUIET,
   max: scale,
   legend = true,
   format = fmt,
   onPick,
   picked = null,
+  bars,
 }: {
   entries: BarEntry[];
   /** How a value reads – a count by default. */
@@ -932,8 +936,15 @@ export const BarList = ({
   onPick?: (entry: BarEntry) => void;
   /** The row filtered by (its `key`, else its name) – marked. */
   picked?: string | null;
+  /**
+   * Bars, or just the number and its share – by default bars only for a
+   * ranking of more than three rows: fewer read faster as numbers.
+   */
+  bars?: boolean;
 }) => {
   const [expanded, setExpanded] = useState(false);
+  const total = entries.reduce((sum, entry) => sum + entry.value, 0);
+  const withBars = bars ?? entries.length > 3;
   if (!entries.length) {
     return (
       <p style={{ color: MUTED, fontSize: 13, margin: 0 }}>Nothing yet.</p>
@@ -1051,40 +1062,62 @@ export const BarList = ({
                   >
                     {format(entry.value)}
                   </strong>
-                </div>
-                <div
-                  aria-hidden="true"
-                  style={{
-                    background: "var(--theme-elevation-50)",
-                    borderRadius: "0 4px 4px 0",
-                    height: 8,
-                    position: "relative",
-                  }}
-                >
-                  <div
-                    style={{
-                      background: color,
-                      borderRadius: "0 4px 4px 0",
-                      height: "100%",
-                      minWidth: entry.value > 0 ? 3 : 0,
-                      width: `${(entry.value / max) * 100}%`,
-                    }}
-                  />
-                  {entry.before !== undefined && (
-                    <div
+                  {!withBars && (
+                    <span
                       style={{
-                        background: "var(--viz-before)",
-                        borderRadius: 1,
-                        boxShadow: "0 0 0 1.5px var(--theme-elevation-0)",
-                        height: 14,
-                        left: `calc(${(entry.before / max) * 100}% - 1px)`,
-                        position: "absolute",
-                        top: -3,
-                        width: 2,
+                        color: MUTED,
+                        fontSize: 12,
+                        fontVariantNumeric: "tabular-nums",
+                        minWidth: 36,
+                        textAlign: "right",
                       }}
-                    />
+                    >
+                      {total > 0
+                        ? `${Math.round((entry.value / total) * 100)}%`
+                        : "–"}
+                    </span>
                   )}
                 </div>
+                {withBars && (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      background: "var(--theme-elevation-50)",
+                      borderRadius: "0 3px 3px 0",
+                      height: 5,
+                      position: "relative",
+                    }}
+                  >
+                    <div
+                      style={{
+                        // Quiet grey – the row filtered by in the accent.
+                        background:
+                          picked !== null &&
+                          (entry.key ?? entry.name) === picked
+                            ? "var(--viz-1)"
+                            : color,
+                        borderRadius: "0 3px 3px 0",
+                        height: "100%",
+                        minWidth: entry.value > 0 ? 3 : 0,
+                        width: `${(entry.value / max) * 100}%`,
+                      }}
+                    />
+                    {entry.before !== undefined && (
+                      <div
+                        style={{
+                          background: "var(--viz-before)",
+                          borderRadius: 1,
+                          boxShadow: "0 0 0 1.5px var(--theme-elevation-0)",
+                          height: 13,
+                          left: `calc(${(entry.before / max) * 100}% - 1px)`,
+                          position: "absolute",
+                          top: -4,
+                          width: 2,
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
               </Pickable>
             </li>
           );
@@ -1143,6 +1176,55 @@ const Pickable = ({
     </button>
   ) : (
     children
+  );
+
+/**
+ * Counts in a line – “Google 2 · Ecosia 2 · Pinterest 1”, with logos or
+ * flags where the entries have them: in a profile the numbers are small,
+ * bars would say nothing more.
+ */
+export const InlineCounts = ({
+  entries,
+  limit = 8,
+}: {
+  entries: BarEntry[];
+  limit?: number;
+}) =>
+  entries.length === 0 ? (
+    <p style={{ color: MUTED, fontSize: 13, margin: 0 }}>—</p>
+  ) : (
+    <p
+      style={{
+        color: TEXT,
+        display: "flex",
+        flexWrap: "wrap",
+        fontSize: 13,
+        gap: "6px 16px",
+        margin: 0,
+      }}
+    >
+      {entries.slice(0, limit).map((entry) => (
+        <span
+          key={entry.key ?? entry.name}
+          style={{ alignItems: "center", display: "inline-flex", gap: 6 }}
+          title={entry.title ?? entry.name}
+        >
+          {entry.icon}
+          {entry.name}
+          <strong style={{ color: INK, fontVariantNumeric: "tabular-nums" }}>
+            {fmt(entry.value)}
+          </strong>
+          {entry.tag && (
+            <span style={{ color: MUTED, fontSize: 12 }}>{entry.tag}</span>
+          )}
+        </span>
+      ))}
+      {entries.length > limit && (
+        <span style={{ color: MUTED }}>
+          +{fmt(entries.length - limit)} more
+        </span>
+      )}
+    </p>
   );
 
 /** A ranking's numbers as table rows. */

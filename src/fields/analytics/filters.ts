@@ -1,5 +1,5 @@
 import { TRACKING } from "../../stats/config";
-import { deviceName } from "../../stats/visit-matrix";
+import { deviceProfile } from "../../stats/visit-matrix";
 
 /**
  * Narrowing the analytics down: every row the admin clicks (a source, a
@@ -125,7 +125,7 @@ export const visitFacts = (
   for (const [key, first] of firsts) {
     facts.set(key, {
       deviceClass: first.device || null,
-      profile: deviceName(first),
+      profile: deviceProfile(first),
       source: first.referrer || "—",
       country: first.country || null,
       language: first.language || null,
