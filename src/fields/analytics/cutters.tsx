@@ -224,12 +224,19 @@ export const AnalyticsCutters = () => {
                             paddingTop: 2,
                           }}
                         >
-                          <b style={{ color: INK }}>{fmt(row.opened.size)}</b>{" "}
-                          opened ·{" "}
-                          <b style={{ color: INK }}>
-                            {fmt(row.downloaded.size)}
-                          </b>{" "}
-                          downloaded · rate {rate(row)}
+                          <span style={{ whiteSpace: "nowrap" }}>
+                            <b style={{ color: INK }}>{fmt(row.opened.size)}</b>{" "}
+                            opened ·
+                          </span>{" "}
+                          <span style={{ whiteSpace: "nowrap" }}>
+                            <b style={{ color: INK }}>
+                              {fmt(row.downloaded.size)}
+                            </b>{" "}
+                            downloaded ·
+                          </span>{" "}
+                          <span style={{ whiteSpace: "nowrap" }}>
+                            rate {rate(row)}
+                          </span>
                         </span>
                       </span>
                       <span className="stats-viz__cutter-num" style={numStyle}>
