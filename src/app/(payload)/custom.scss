@@ -919,6 +919,32 @@ html[data-theme="dark"] .stats-viz {
   }
 }
 
+// The Cutters list (fields/analytics/cutters.tsx): picture, name, opened,
+// downloaded, rate in columns – in a narrow card (the phone) the numbers go
+// on a line below the name instead, and the column heads away.
+.stats-viz__cutters {
+  container-type: inline-size;
+}
+
+.stats-viz__cutter-line {
+  display: none;
+}
+
+@container (max-width: 520px) {
+  .stats-viz__cutter-head,
+  .stats-viz__cutter-num {
+    display: none !important;
+  }
+
+  .stats-viz__cutter-line {
+    display: block;
+  }
+
+  .stats-viz__cutter-row {
+    grid-template-columns: 40px minmax(0, 1fr) !important;
+  }
+}
+
 // A bar row that opens something (BarList `onPick`, e.g. a country).
 .stats-viz__pick {
   background: none;

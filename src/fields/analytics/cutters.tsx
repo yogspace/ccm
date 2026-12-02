@@ -143,118 +143,146 @@ export const AnalyticsCutters = () => {
           }}
           title="Cutters"
         >
-          <div
-            aria-hidden="true"
-            style={{
-              color: MUTED,
-              display: "grid",
-              fontSize: 11,
-              gap: 10,
-              gridTemplateColumns: COLUMNS,
-              padding: "0 6px 4px",
-            }}
-          >
-            <span />
-            <span>Cutter</span>
-            <span style={{ textAlign: "right" }}>Opened</span>
-            <span style={{ textAlign: "right" }}>Downloaded</span>
-            <span style={{ textAlign: "right" }}>Rate</span>
-            <span />
-          </div>
-          <ul
-            style={{
-              display: "grid",
-              gap: 2,
-              gridTemplateColumns: "minmax(0, 1fr)",
-              listStyle: "none",
-              margin: 0,
-              padding: 0,
-            }}
-          >
-            {listed.slice(0, 20).map((row) => {
-              const known = data.cutters.get(row.key);
-              const name = known?.name ?? cutterLabel(row.key);
-              const filtered = filters.cutter === row.key;
-              return (
-                <li
-                  key={row.key}
-                  style={{
-                    alignItems: "center",
-                    display: "grid",
-                    gap: 10,
-                    gridTemplateColumns: "minmax(0, 1fr) 32px",
-                  }}
-                >
-                  {/* The row opens its profile … */}
-                  <button
-                    aria-haspopup="dialog"
-                    className="stats-viz__pick"
-                    onClick={() => setOpened(row.key)}
+          <div className="stats-viz__cutters">
+            <div
+              aria-hidden="true"
+              className="stats-viz__cutter-head"
+              style={{
+                color: MUTED,
+                display: "grid",
+                fontSize: 11,
+                gap: 10,
+                gridTemplateColumns: COLUMNS,
+                padding: "0 6px 4px",
+              }}
+            >
+              <span />
+              <span>Cutter</span>
+              <span style={{ textAlign: "right" }}>Opened</span>
+              <span style={{ textAlign: "right" }}>Downloaded</span>
+              <span style={{ textAlign: "right" }}>Rate</span>
+              <span />
+            </div>
+            <ul
+              style={{
+                display: "grid",
+                gap: 2,
+                gridTemplateColumns: "minmax(0, 1fr)",
+                listStyle: "none",
+                margin: 0,
+                padding: 0,
+              }}
+            >
+              {listed.slice(0, 20).map((row) => {
+                const known = data.cutters.get(row.key);
+                const name = known?.name ?? cutterLabel(row.key);
+                const filtered = filters.cutter === row.key;
+                return (
+                  <li
+                    key={row.key}
                     style={{
                       alignItems: "center",
                       display: "grid",
                       gap: 10,
-                      gridTemplateColumns: COLUMNS_ROW,
-                      padding: 6,
+                      gridTemplateColumns: "minmax(0, 1fr) 32px",
                     }}
-                    title={`${name} – its profile`}
-                    type="button"
                   >
-                    <Thumb
-                      cutterKey={row.key}
-                      known={known}
-                      name={name}
-                      size={40}
-                    />
-                    <span style={{ display: "grid", minWidth: 0 }}>
-                      <strong style={ellipsis(INK, 13, 600)}>{name}</strong>
-                      <span style={ellipsis(MUTED, 11.5)}>
-                        {aboutOf(row, known)}
+                    {/* The row opens its profile … */}
+                    <button
+                      aria-haspopup="dialog"
+                      className="stats-viz__pick stats-viz__cutter-row"
+                      onClick={() => setOpened(row.key)}
+                      style={{
+                        alignItems: "center",
+                        display: "grid",
+                        gap: 10,
+                        gridTemplateColumns: COLUMNS_ROW,
+                        padding: 6,
+                      }}
+                      title={`${name} – its profile`}
+                      type="button"
+                    >
+                      <Thumb
+                        cutterKey={row.key}
+                        known={known}
+                        name={name}
+                        size={40}
+                      />
+                      <span style={{ display: "grid", minWidth: 0 }}>
+                        <strong style={ellipsis(INK, 13, 600)}>{name}</strong>
+                        <span style={ellipsis(MUTED, 11.5)}>
+                          {aboutOf(row, known)}
+                        </span>
+                        {/* In a narrow card: the numbers on a line of their own. */}
+                        <span
+                          className="stats-viz__cutter-line"
+                          style={{
+                            color: TEXT,
+                            fontSize: 12,
+                            fontVariantNumeric: "tabular-nums",
+                            lineHeight: 1.4,
+                            paddingTop: 2,
+                          }}
+                        >
+                          <b style={{ color: INK }}>{fmt(row.opened.size)}</b>{" "}
+                          opened ·{" "}
+                          <b style={{ color: INK }}>
+                            {fmt(row.downloaded.size)}
+                          </b>{" "}
+                          downloaded · rate {rate(row)}
+                        </span>
                       </span>
-                    </span>
-                    <span style={numStyle}>{fmt(row.opened.size)}</span>
-                    <span style={numStyle}>{fmt(row.downloaded.size)}</span>
-                    <span style={{ ...numStyle, color: TEXT }}>
-                      {rate(row)}
-                    </span>
-                  </button>
-                  {/* … the funnel at its end narrows everything down to it. */}
-                  <button
-                    aria-label={
-                      filtered
-                        ? `Lift the filter ${name}`
-                        : `Only visits with ${name}`
-                    }
-                    aria-pressed={filtered}
-                    onClick={() => toggleFilter("cutter", row.key)}
-                    style={{
-                      alignItems: "center",
-                      background: filtered
-                        ? "var(--theme-elevation-150)"
-                        : "none",
-                      border: `1px solid ${LINE}`,
-                      borderRadius: 999,
-                      color: filtered ? INK : MUTED,
-                      cursor: "pointer",
-                      display: "inline-flex",
-                      height: 30,
-                      justifyContent: "center",
-                      padding: 0,
-                      width: 30,
-                    }}
-                    title={
-                      filtered
-                        ? "Lift the filter"
-                        : "Only visits with this cutter – in every section"
-                    }
-                    type="button"
-                  >
-                    <Filter aria-hidden="true" size={14} strokeWidth={2} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                      <span className="stats-viz__cutter-num" style={numStyle}>
+                        {fmt(row.opened.size)}
+                      </span>
+                      <span className="stats-viz__cutter-num" style={numStyle}>
+                        {fmt(row.downloaded.size)}
+                      </span>
+                      <span
+                        className="stats-viz__cutter-num"
+                        style={{ ...numStyle, color: TEXT }}
+                      >
+                        {rate(row)}
+                      </span>
+                    </button>
+                    {/* … the funnel at its end narrows everything down to it. */}
+                    <button
+                      aria-label={
+                        filtered
+                          ? `Lift the filter ${name}`
+                          : `Only visits with ${name}`
+                      }
+                      aria-pressed={filtered}
+                      onClick={() => toggleFilter("cutter", row.key)}
+                      style={{
+                        alignItems: "center",
+                        background: filtered
+                          ? "var(--theme-elevation-150)"
+                          : "none",
+                        border: `1px solid ${LINE}`,
+                        borderRadius: 999,
+                        color: filtered ? INK : MUTED,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        height: 30,
+                        justifyContent: "center",
+                        padding: 0,
+                        width: 30,
+                      }}
+                      title={
+                        filtered
+                          ? "Lift the filter"
+                          : "Only visits with this cutter – in every section"
+                      }
+                      type="button"
+                    >
+                      <Filter aria-hidden="true" size={14} strokeWidth={2} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
           {once.length > 0 && (
             <p style={{ color: MUTED, fontSize: 12, margin: "8px 0 0" }}>
               {fmt(once.length)} own{" "}

@@ -13,6 +13,7 @@ import { Media } from "./collections/media";
 import { PageViews } from "./collections/page-views";
 import { ShortLinkPreviews } from "./collections/short-link-previews";
 import { ShortLinks } from "./collections/short-links";
+import { StatsArchives } from "./collections/stats-archives";
 import { Templates } from "./collections/templates";
 import { Users } from "./collections/users";
 import { Analytics } from "./globals/analytics";
@@ -84,6 +85,7 @@ export default buildConfig({
     Media,
     PageViews,
     Actions,
+    StatsArchives,
   ],
   globals: [MakerWorld, Site, Legal, Translations, Analytics],
   endpoints: [seedEndpoint],

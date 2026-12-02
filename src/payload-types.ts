@@ -29,6 +29,7 @@ export interface Config {
     media: Media;
     'page-views': PageView;
     actions: Action;
+    'stats-archives': StatsArchive;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -49,6 +50,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     'page-views': PageViewsSelect<false> | PageViewsSelect<true>;
     actions: ActionsSelect<false> | ActionsSelect<true>;
+    'stats-archives': StatsArchivesSelect<false> | StatsArchivesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -384,6 +386,29 @@ export interface Action {
   createdAt: string;
 }
 /**
+ * Page views beyond the 90 days the analytics keep: every 90 days a CSV of the views since the last one – anonymous (no visit id, no account, the hour only). Made by the daily cron (the first one on its first run) and sent by mail to the report's recipient as well.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stats-archives".
+ */
+export interface StatsArchive {
+  id: string;
+  from: string;
+  to: string;
+  rows?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -442,6 +467,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'actions';
         value: string | Action;
+      } | null)
+    | ({
+        relationTo: 'stats-archives';
+        value: string | StatsArchive;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -672,6 +701,26 @@ export interface ActionsSelect<T extends boolean = true> {
   ref?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stats-archives_select".
+ */
+export interface StatsArchivesSelect<T extends boolean = true> {
+  from?: T;
+  to?: T;
+  rows?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

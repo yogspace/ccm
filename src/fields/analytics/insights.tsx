@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { LOCALE } from "../../stats/config";
 import { fmt, INK, MUTED, TEXT } from "./parts";
 
@@ -17,6 +18,13 @@ const LEVELS = [
   "var(--viz-seq-5)",
   "var(--viz-seq-6)",
 ];
+/** The number on each step – dark on the light ones, light on the dark. */
+const INKS = [
+  "var(--viz-seq-ink-3)",
+  "var(--viz-seq-ink-4)",
+  "var(--viz-seq-ink-5)",
+  "var(--viz-seq-ink-6)",
+];
 
 const weekday = (day: number) =>
   new Date(2026, 10, 29 + day).toLocaleDateString(LOCALE, {
@@ -27,18 +35,21 @@ const hours = (block: number) =>
 
 /**
  * Page views by weekday and three-hour block – when people come. Empty
- * blocks stay pale; the rest in four steps of one hue, a scale below. Each
- * cell says its weekday, block and count when pointed at or focused.
+ * blocks stay pale; the rest in four steps of one hue, a scale below, each
+ * with its count in it. A click (or focus) on a block names its weekday and
+ * hours below – on the phone, where nothing can be pointed at.
  */
 export const WhenHeatmap = ({ times }: { times: number[] }) => {
+  const [picked, setPicked] = useState<[number, number] | null>(null);
   const grid = DAYS.map(() => Array<number>(BLOCKS).fill(0));
   for (const t of times) {
     const d = new Date(t);
     grid[DAYS.indexOf(d.getDay())][Math.floor(d.getHours() / 3)] += 1;
   }
   const max = Math.max(1, ...grid.flat());
-  const level = (n: number) =>
-    n === 0 ? null : LEVELS[Math.min(3, Math.floor((n / max) * 3.999))];
+  const step = (n: number) => Math.min(3, Math.floor((n / max) * 3.999));
+  const level = (n: number) => (n === 0 ? null : LEVELS[step(n)]);
+  const pickedCount = picked ? grid[picked[0]][picked[1]] : 0;
   return (
     <div style={{ display: "grid", gap: 10 }}>
       <div
@@ -64,21 +75,48 @@ export const WhenHeatmap = ({ times }: { times: number[] }) => {
           </span>,
           ...grid[row].map((n, b) => {
             const label = `${weekday(day)}, ${hours(b)} h: ${fmt(n)} page views`;
+            const on = picked?.[0] === row && picked[1] === b;
             return (
-              <span
+              <button
                 aria-label={label}
+                aria-pressed={on}
                 key={`${day}-${b}`}
-                role="img"
+                onClick={() => setPicked(on ? null : [row, b])}
                 style={{
+                  alignItems: "center",
                   background: level(n) ?? "var(--theme-elevation-50)",
+                  border: 0,
                   borderRadius: 4,
+                  color: n ? INKS[step(n)] : MUTED,
+                  cursor: "pointer",
+                  display: "flex",
+                  font: "inherit",
+                  fontSize: 10.5,
+                  fontVariantNumeric: "tabular-nums",
+                  fontWeight: 600,
                   height: 24,
+                  justifyContent: "center",
+                  minWidth: 0,
+                  outline: on ? `2px solid ${INK}` : undefined,
+                  outlineOffset: 1,
+                  padding: 0,
                 }}
                 title={label}
-              />
+                type="button"
+              >
+                {n > 0 ? fmt(n) : ""}
+              </button>
             );
           }),
         ])}
+      </div>
+      <div
+        aria-live="polite"
+        style={{ color: picked ? TEXT : MUTED, fontSize: 12, minHeight: 16 }}
+      >
+        {picked
+          ? `${weekday(DAYS[picked[0]])}, ${hours(picked[1])} h · ${fmt(pickedCount)} page ${pickedCount === 1 ? "view" : "views"} (${Math.round((pickedCount / Math.max(1, times.length)) * 100)}% of all)`
+          : "Click a block for its weekday and hours."}
       </div>
       <div
         style={{

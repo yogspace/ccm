@@ -91,30 +91,101 @@ export const browserLabel = (userAgent: string): string => {
   return safari ? `Safari ${safari[1]}` : "unknown";
 };
 
-const KNOWN_SOURCES: Record<string, string> = {
+/**
+ * Sites by their domain – each of its subdomains too: old.reddit.com and
+ * out.reddit.com are Reddit, lm.facebook.com Facebook. The most specific
+ * wins (mail.google.com is Gmail, not Google).
+ */
+const SITES: Record<string, string> = {
   "google.com": "Google",
-  "google.de": "Google",
+  "mail.google.com": "Gmail",
   "bing.com": "Bing",
   "duckduckgo.com": "DuckDuckGo",
   "ecosia.org": "Ecosia",
   "instagram.com": "Instagram",
-  "l.instagram.com": "Instagram",
   "facebook.com": "Facebook",
-  "l.facebook.com": "Facebook",
+  "messenger.com": "Messenger",
   "t.co": "X",
   "x.com": "X",
+  "twitter.com": "X",
   "reddit.com": "Reddit",
-  "pinterest.com": "Pinterest",
-  "pinterest.de": "Pinterest",
+  "redd.it": "Reddit",
+  "pin.it": "Pinterest",
   "makerworld.com": "MakerWorld",
   "mxwr.de": "mxwr.de",
   "linkedin.com": "LinkedIn",
   "lnkd.in": "LinkedIn",
   "youtube.com": "YouTube",
+  "youtu.be": "YouTube",
   "github.com": "GitHub",
   "news.ycombinator.com": "Hacker News",
   "chatgpt.com": "ChatGPT",
   "perplexity.ai": "Perplexity",
+  "whatsapp.com": "WhatsApp",
+  "wa.me": "WhatsApp",
+  "t.me": "Telegram",
+  "telegram.org": "Telegram",
+  "discord.com": "Discord",
+  "slack.com": "Slack",
+  "threads.net": "Threads",
+  "bsky.app": "Bluesky",
+  "tiktok.com": "TikTok",
+};
+
+/** Hosts of many countries or none to list: google.co.uk, pinterest.fr … */
+const PATTERNS: [RegExp, string][] = [
+  [/(^|\.)google\.(com?\.)?[a-z]{2,3}$/, "Google"],
+  [/(^|\.)pinterest\.(com?\.)?[a-z]{2,3}$/, "Pinterest"],
+  // Teams in the browser and the desktop app (teams.microsoft.com,
+  // teams.live.com, teams.public.onecdn.static.microsoft …).
+  [/^teams\.(.+\.)?(microsoft|microsoft\.com|live\.com|office\.net)$/, "Teams"],
+];
+
+/**
+ * Android apps send `android-app://<package>/` – the app's package stands
+ * where the host would. The common ones by name; others stay as they are.
+ */
+const APPS: Record<string, string> = {
+  "com.reddit.frontpage": "Reddit",
+  "com.google.android.gm": "Gmail",
+  "com.google.android.googlequicksearchbox": "Google",
+  "com.google.android.youtube": "YouTube",
+  "com.instagram.android": "Instagram",
+  "com.facebook.katana": "Facebook",
+  "com.facebook.orca": "Messenger",
+  "com.pinterest": "Pinterest",
+  "com.whatsapp": "WhatsApp",
+  "org.telegram.messenger": "Telegram",
+  "com.linkedin.android": "LinkedIn",
+  "com.microsoft.teams": "Teams",
+  "com.slack": "Slack",
+  "com.discord": "Discord",
+  "com.twitter.android": "X",
+  "com.zhiliaoapp.musically": "TikTok",
+};
+
+/** Every group a source can be named as – not a host. */
+const GROUPS = new Set([
+  ...Object.values(SITES),
+  ...PATTERNS.map(([, name]) => name),
+  ...Object.values(APPS),
+  "direct",
+  "internal",
+  "other",
+]);
+
+/** A host (or an Android app's package) as its group – else the host. */
+const groupOfHost = (host: string) => {
+  const exact = APPS[host] ?? SITES[host];
+  if (exact) return exact;
+  for (const [pattern, name] of PATTERNS) if (pattern.test(host)) return name;
+  // Each domain above it: old.reddit.com → reddit.com.
+  const parts = host.split(".");
+  for (let i = 1; i < parts.length - 1; i++) {
+    const name = SITES[parts.slice(i).join(".")];
+    if (name) return name;
+  }
+  return host;
 };
 
 /** Where a visit came from, as a coarse group – never the full address. */
@@ -126,9 +197,22 @@ export const sourceOf = (referrer: string | undefined, ownHost: string) => {
   } catch {
     return "other";
   }
+  if (!host) return "other";
   if (host === ownHost) return "internal";
-  return KNOWN_SOURCES[host] ?? host;
+  return groupOfHost(host);
 };
+
+/**
+ * A source as stored, as its group today – rows stored before a site got
+ * its group (old.reddit.com, com.reddit.frontpage) count with it, in the
+ * admin and the mail report alike.
+ */
+export const sourceGroup = <T extends string | null | undefined>(
+  stored: T
+): T =>
+  (stored && !GROUPS.has(stored)
+    ? groupOfHost(stored.toLowerCase())
+    : stored) as T;
 
 /** The browser's first language, without the region: “de-AT,de;q=0.9” → “de”. */
 export const languageOf = (header: string | null): string | null => {

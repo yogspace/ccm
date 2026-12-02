@@ -1,19 +1,26 @@
 "use client";
 
-import { Globe, Navigation } from "lucide-react";
+import { Globe, MessagesSquare, Navigation } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   type SimpleIcon,
   siBambulab,
+  siBluesky,
+  siDiscord,
   siDuckduckgo,
   siEcosia,
   siFacebook,
   siGithub,
+  siGmail,
   siGoogle,
   siInstagram,
+  siMessenger,
   siPerplexity,
   siPinterest,
   siReddit,
+  siTelegram,
+  siThreads,
+  siTiktok,
   siWhatsapp,
   siX,
   siYcombinator,
@@ -23,17 +30,20 @@ import {
 /**
  * The sources' logos (Simple Icons, CC0) – bundled with the admin, so no
  * favicon is fetched from anyone. MakerWorld wears Bambu Lab's, whose site
- * it is; sources without a logo there (Bing, LinkedIn, ChatGPT …) a globe.
+ * it is; messengers without a logo there (Teams, Slack) a chat bubble, other
+ * sources without one (Bing, LinkedIn, ChatGPT …) a globe. The names are the
+ * groups of stats/device-class.ts.
  */
 const LOGOS: Record<string, SimpleIcon> = {
   Google: siGoogle,
+  Gmail: siGmail,
   DuckDuckGo: siDuckduckgo,
   Ecosia: siEcosia,
   Instagram: siInstagram,
   Facebook: siFacebook,
+  Messenger: siMessenger,
   X: siX,
   Reddit: siReddit,
-  "old.reddit.com": siReddit,
   Pinterest: siPinterest,
   MakerWorld: siBambulab,
   YouTube: siYoutube,
@@ -41,7 +51,14 @@ const LOGOS: Record<string, SimpleIcon> = {
   "Hacker News": siYcombinator,
   Perplexity: siPerplexity,
   WhatsApp: siWhatsapp,
+  Telegram: siTelegram,
+  Discord: siDiscord,
+  Threads: siThreads,
+  Bluesky: siBluesky,
+  TikTok: siTiktok,
 };
+
+const CHATS = new Set(["Teams", "Slack"]);
 
 /** Too dark for the dark theme – those take the text's color instead. */
 const dark = (hex: string) => {
@@ -71,7 +88,8 @@ export const sourceIcon = (name: string): ReactNode => {
       </svg>
     );
   }
-  const Icon = name === "direct" ? Navigation : Globe;
+  const Icon =
+    name === "direct" ? Navigation : CHATS.has(name) ? MessagesSquare : Globe;
   return (
     <Icon
       aria-hidden="true"

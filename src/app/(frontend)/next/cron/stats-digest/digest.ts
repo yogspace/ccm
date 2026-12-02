@@ -3,6 +3,7 @@ import { accountTitle } from "@/account/labels";
 import { ACTION_NAMES, actionLabel, HIGHLIGHTS } from "@/stats/actions";
 import { LOCALE, SITE_NAME, TIME_ZONE, TRACKING } from "@/stats/config";
 import { atlasKey, countryName, languageName } from "@/stats/country-codes";
+import { sourceGroup } from "@/stats/device-class";
 import { funnelOf } from "@/stats/funnel";
 import { type Journey, type JourneyRow, journeysOf } from "@/stats/journeys";
 import { pageParts, pathLabel } from "@/stats/page-names";
@@ -121,7 +122,11 @@ export const buildDigest = async (
         overrideAccess: true,
       }),
     ]);
-  const rows = views as unknown as ViewRow[];
+  // A source stored before its site got a group counts with it.
+  const rows = (views as unknown as ViewRow[]).map((row) => ({
+    ...row,
+    referrer: sourceGroup(row.referrer),
+  }));
   const rowsBefore = viewsBefore.docs as unknown as {
     createdAt?: string | null;
     visit?: string | null;

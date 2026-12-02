@@ -5,6 +5,7 @@ import { type AccountDeviceTotals, deviceTotals } from "../../account/devices";
 import { accountTitle } from "../../account/labels";
 import { modelOf } from "../../account/rules";
 import { LOCALE, RETENTION_DAYS } from "../../stats/config";
+import { sourceGroup } from "../../stats/device-class";
 import { shapeFingerprint } from "../../stats/fingerprint";
 import { applyFilters, type FilterKey, type Filters } from "./filters";
 
@@ -269,11 +270,13 @@ export const reloadAnalytics = (): Promise<void> => {
         data: {
           // A view linked to an account that is gone meanwhile (the cron
           // unlinks it by the next day) counts as anonymous already.
-          views: views.map((row) =>
-            row.account && !accountNames.has(String(row.account))
-              ? { ...row, account: null }
-              : row
-          ),
+          // A source stored before its site got a group counts with it.
+          views: views.map((row) => ({
+            ...row,
+            referrer: sourceGroup(row.referrer),
+            ...(row.account &&
+              !accountNames.has(String(row.account)) && { account: null }),
+          })),
           actions,
           lastDigestAt: settings.lastDigestAt ?? null,
           accountDevices: deviceTotals(accounts.map((row) => row.devices)),

@@ -15,6 +15,8 @@ type SendMailArgs = {
    * (the report's chart).
    */
   inline?: { filename: string; contentId: string; content: Buffer }[];
+  /** Files attached to the mail (the statistics archive's CSV). */
+  attachments?: { filename: string; content: Buffer }[];
 };
 
 type SendMailResult = { ok: true } | { ok: false; error: string };
@@ -26,10 +28,22 @@ export const sendMail = async ({
   html,
   replyTo,
   inline,
+  attachments,
 }: SendMailArgs): Promise<SendMailResult> => {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM;
   if (!apiKey || !from) return { ok: false, error: "Mail not configured" };
+  const files = [
+    ...(inline ?? []).map((file) => ({
+      filename: file.filename,
+      content: file.content.toString("base64"),
+      content_id: file.contentId,
+    })),
+    ...(attachments ?? []).map((file) => ({
+      filename: file.filename,
+      content: file.content.toString("base64"),
+    })),
+  ];
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -45,13 +59,7 @@ export const sendMail = async ({
         text,
         ...(html && { html }),
         ...(replyTo && { reply_to: replyTo }),
-        ...(inline?.length && {
-          attachments: inline.map((file) => ({
-            filename: file.filename,
-            content: file.content.toString("base64"),
-            content_id: file.contentId,
-          })),
-        }),
+        ...(files.length && { attachments: files }),
       }),
     });
     if (!response.ok) {

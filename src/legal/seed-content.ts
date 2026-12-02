@@ -118,7 +118,7 @@ const german = () =>
       "Damit ich sehe, wie man sich durch die Seite bewegt, werden die Aufrufe und Aktionen eines Besuchs über eine Zufallszahl verknüpft, die nur im Arbeitsspeicher deines Browsers existiert, solange der Tab offen ist. Sie wird nicht auf deinem Gerät gespeichert (kein Cookie, kein lokaler Speicher), ist nach einem Neuladen oder Schließen vergessen und erkennt dich bei einem späteren Besuch nicht wieder – nur deine Anmeldung verbindet Besuche, solange du angemeldet bist (siehe oben). Einem Menschen lässt sich ein Eintrag nicht zuordnen."
     ),
     p(
-      "Die Einträge werden nach 90 Tagen gelöscht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Sendet dein Browser das Signal „Global Privacy Control“, wird nichts gezählt. Länderdaten: IP Geolocation by DB-IP (db-ip.com), CC BY 4.0."
+      "Die Einträge werden nach 90 Tagen gelöscht; nur die Seitenaufrufe bewahre ich anonym auf – ohne Bezug zu Besuch oder Konto, auf die Stunde gerundet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Sendet dein Browser das Signal „Global Privacy Control“, wird nichts gezählt. Länderdaten: IP Geolocation by DB-IP (db-ip.com), CC BY 4.0."
     ),
     h3("Kontaktformular"),
     p(
@@ -202,7 +202,7 @@ const english = () =>
       "To see how people move through the site, the page views and actions of one visit are linked by a random number that exists only in your browser’s memory while the tab is open. It is not stored on your device (no cookie, no local storage), is forgotten when you reload or close the tab, and cannot recognize you on a later visit – only your login links visits, while you are logged in (see above). No entry can be traced to a person."
     ),
     p(
-      "Entries are deleted after 90 days. Legal basis: Art. 6 (1) (f) GDPR. If your browser sends the “Global Privacy Control” signal, nothing is counted. Country data: IP Geolocation by DB-IP (db-ip.com), CC BY 4.0."
+      "Entries are deleted after 90 days; only the page views I keep anonymously – without any link to a visit or account, rounded to the hour. Legal basis: Art. 6 (1) (f) GDPR. If your browser sends the “Global Privacy Control” signal, nothing is counted. Country data: IP Geolocation by DB-IP (db-ip.com), CC BY 4.0."
     ),
     h3("Contact form"),
     p(
