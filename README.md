@@ -211,8 +211,12 @@ In the admin under **Translations**, German and English (locale switch at the to
 Work happens on `development`. Roll out with:
 
 ```bash
-make deploy   # pushes development, merges into main, pushes main, back to development
+make deploy   # lint, test, build – then pushes development, merges into main, pushes main, back to development, updatecheck
 ```
+
+Before anything is pushed, `make deploy` runs the pipeline's checks and the production build locally (`make check` = `make lint`, `make test`, `make build`) – a failure stops it minutes before the pipeline would. At the end `make updatecheck` lists newer Next/React/Payload/Node versions and `pnpm audit` advisories for this repo (`scripts/updatecheck.mjs`, read-only). It only warns.
+
+`make update` (`scripts/update.mjs`; clean tree, on `development`) brings this repo up to date: it raises the versions `make updatecheck` lists, patches the `pnpm audit` modules, regenerates the Payload import map and types when Payload changed, and runs `make check` afterwards. Committing and deploying stay manual.
 
 A push to `main` → GitHub Actions ([`deploy.yml`](.github/workflows/deploy.yml)):
 
