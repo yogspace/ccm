@@ -54,7 +54,7 @@ export type ActionRow = {
  */
 export type KnownCutter = {
   name: string;
-  kind: "Gallery card" | "Template" | "Short link";
+  kind: "Gallery card" | "Template" | "Online cookie";
   picture: string | null;
   /** A short link's code. */
   code?: string;
@@ -173,12 +173,14 @@ const knownCutters = async (
       shortCodes.set(link.code, key);
       cutters.set(key, {
         name: link.name || link.code,
-        kind: "Short link",
+        kind: "Online cookie",
         // The preview large – the profile shows it big.
         picture:
           link.preview?.url ?? link.preview?.sizes?.thumbnail?.url ?? null,
         code: link.code,
-        ...(link.id && { admin: `/admin/collections/short-links/${link.id}` }),
+        ...(link.id && {
+          admin: `/admin/collections/online-cookies/${link.id}`,
+        }),
         open: `/de#k=${encodeURIComponent(link.code)}`,
       });
     }
@@ -252,7 +254,7 @@ export const reloadAnalytics = (): Promise<void> => {
             sizes?: { thumbnail?: { url?: string | null } };
           } | null;
         }>(
-          "/api/short-links?depth=1&limit=0&pagination=false&select[code]=true&select[shape]=true&select[name]=true&select[preview]=true"
+          "/api/online-cookies?depth=1&limit=0&pagination=false&select[code]=true&select[shape]=true&select[name]=true&select[preview]=true"
         ),
       ]);
       const { cutters, shortCodes } = await knownCutters(

@@ -38,7 +38,7 @@ export const pruneAccounts = async (payload: Payload, now = Date.now()) => {
   let unused = 0;
   for (const account of empty) {
     const { totalDocs } = await payload.count({
-      collection: "short-links",
+      collection: "online-cookies",
       where: { account: { equals: account.id } },
       overrideAccess: true,
     });

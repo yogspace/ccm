@@ -75,7 +75,7 @@ const useShortLinkNames = (ids: string[]) => {
       .map((field) => `select[${field}]=true`)
       .join("&");
     fetch(
-      `${api}/short-links?depth=0&pagination=false&where[id][in]=${key}&${select}`,
+      `${api}/online-cookies?depth=0&pagination=false&where[id][in]=${key}&${select}`,
       { credentials: "include" }
     )
       .then((response) => (response.ok ? response.json() : null))

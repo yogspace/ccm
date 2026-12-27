@@ -55,7 +55,7 @@ export const POST = async (request: NextRequest) => {
   if (jar.length >= JAR_SIZE) return failure("Jar full", 409);
 
   const { docs } = await payload.find({
-    collection: "short-links",
+    collection: "online-cookies",
     where: {
       and: [{ account: { equals: account.id } }, { shape: { equals: shape } }],
     },
@@ -68,7 +68,7 @@ export const POST = async (request: NextRequest) => {
   for (let attempt = 0; !code && attempt < 3; attempt++) {
     try {
       ({ code } = await payload.create({
-        collection: "short-links",
+        collection: "online-cookies",
         data: { code: newCode(), shape, account: account.id },
         depth: 0,
         overrideAccess: true,
@@ -80,7 +80,7 @@ export const POST = async (request: NextRequest) => {
   if (!code) return failure("No code found", 500);
 
   await keepJar(payload, account, [{ ...cookie, code }, ...jar]);
-  // Its picture is drawn on the server (collections/short-links.ts).
+  // Its picture is drawn on the server (collections/online-cookies.ts).
   return NextResponse.json({ code });
 };
 
@@ -108,7 +108,7 @@ export const PUT = async (request: NextRequest) => {
   const code = all.find((other) => other.hash === replaces)?.code;
   if (!code) return failure("Not online", 404);
   const { docs } = await payload.update({
-    collection: "short-links",
+    collection: "online-cookies",
     where: {
       and: [{ account: { equals: account.id } }, { code: { equals: code } }],
     },
@@ -123,7 +123,7 @@ export const PUT = async (request: NextRequest) => {
     (other) => other.code !== code && other.hash !== cookie.hash
   );
   await keepJar(payload, account, [{ ...cookie, code }, ...jar]);
-  // A new model drops the old picture and draws one anew (short-links.ts).
+  // A new model drops the old picture and draws one anew (online-cookies.ts).
   return NextResponse.json({ code });
 };
 
@@ -176,7 +176,7 @@ export const DELETE = async (request: NextRequest) => {
   const code = leaving?.code;
   if (code && !jar.some((cookie) => cookie.code === code)) {
     await payload.delete({
-      collection: "short-links",
+      collection: "online-cookies",
       where: {
         and: [{ account: { equals: account.id } }, { code: { equals: code } }],
       },

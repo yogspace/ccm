@@ -389,7 +389,7 @@ export type FunnelStep = { name: string; value: number };
 
 export type ReportCutter = {
   name: string;
-  /** “Kurzlink”, “Galeriekarte”, “Eigene Zeichnung”. */
+  /** “Online-Keks”, “Galeriekarte”, “Eigene Zeichnung”. */
   kind: string;
   /** Visits that opened it, downloaded, kept, shared it. */
   opened: number;

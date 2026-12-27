@@ -41,7 +41,7 @@ export const cutterLabel = (key: string) =>
   key.startsWith("template:")
     ? "Template"
     : key.startsWith("short:")
-      ? `Short link ${key.slice(6)}`
+      ? `Online cookie ${key.slice(6)}`
       : `Drawing #${key.slice(0, 4)}`;
 
 const stamp = (t: number) =>

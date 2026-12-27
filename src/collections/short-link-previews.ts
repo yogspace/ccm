@@ -4,15 +4,20 @@ import { authenticated } from "../access/authenticated";
 import { MEDIA_DIR } from "../media";
 
 /**
- * Short links' pictures (collections/short-links.ts): the cutter of each,
- * drawn on the server (export/server-preview.ts) – for every new short link,
+ * Online cookies' pictures (collections/online-cookies.ts): the cutter of
+ * each, drawn on the server (export/server-preview.ts) – for every new one,
  * by “Render preview again”, or the Seeds page for all of them. For the
  * admin only –
- * unlike Media, never public: a visitor's online cookie is theirs.
+ * unlike Media, never public: a visitor's online cookie is theirs. Hidden,
+ * so its slug and folder kept their old name (short-link-previews): its
+ * files are on the media volume.
  */
 export const ShortLinkPreviews: CollectionConfig = {
   slug: "short-link-previews",
-  labels: { singular: "Short link preview", plural: "Short link previews" },
+  labels: {
+    singular: "Online cookie preview",
+    plural: "Online cookie previews",
+  },
   access: {
     read: authenticated,
     create: authenticated,

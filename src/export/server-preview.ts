@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import type { Payload } from "payload";
 import type { Browser } from "puppeteer-core";
 import type { DrawPreview } from "@/app/(render)/next/render/preview/preview-renderer";
-import { wholeCreationOf } from "../collections/short-links";
+import { wholeCreationOf } from "../collections/online-cookies";
 import { FILAMENTS } from "../filaments";
 import { PREVIEW_SIZE } from "./preview-size";
 
@@ -13,7 +13,7 @@ const PREVIEW_COLOR = FILAMENTS[1];
  * A short link's picture, drawn on the server: a headless Chromium opens
  * the site's own render page (app/(render)/next/render/preview), builds the
  * cutter there with the site's own code and hands back the PNG. The one way
- * pictures are drawn: for every new short link (collections/short-links.ts,
+ * pictures are drawn: for every new short link (collections/online-cookies.ts,
  * afterChange), the admin's “Create preview” / “Render preview again”, the
  * Seeds page and a kit saved (fields/short-link-client.ts `drawPreview`).
  *
@@ -131,7 +131,7 @@ const pending = new Map<string, Promise<boolean>>();
  */
 const run = async (payload: Payload, id: string, force: boolean) => {
   const link = await payload.findByID({
-    collection: "short-links",
+    collection: "online-cookies",
     id,
     depth: 0,
     overrideAccess: true,
@@ -147,7 +147,7 @@ const run = async (payload: Payload, id: string, force: boolean) => {
   // browser): this one is not wanted any more.
   const now = await payload
     .findByID({
-      collection: "short-links",
+      collection: "online-cookies",
       id,
       depth: 0,
       overrideAccess: true,
@@ -167,9 +167,9 @@ const run = async (payload: Payload, id: string, force: boolean) => {
     depth: 0,
     overrideAccess: true,
   });
-  // The old picture goes with the change (short-links.ts, afterChange).
+  // The old picture goes with the change (online-cookies.ts, afterChange).
   await payload.update({
-    collection: "short-links",
+    collection: "online-cookies",
     id,
     data: { preview: preview.id },
     depth: 0,

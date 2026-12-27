@@ -25,7 +25,7 @@ export const GET = async (
   const payload = await getPayload({ config: configPromise });
   const { docs } = isCode(code)
     ? await payload.find({
-        collection: "short-links",
+        collection: "online-cookies",
         where: { code: { equals: code } },
         limit: 1,
         depth: 0,

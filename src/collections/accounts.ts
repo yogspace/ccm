@@ -148,11 +148,11 @@ export const Accounts: CollectionConfig = {
       admin: { readOnly: true },
     },
     {
-      // Its short links, listed from their side – nothing stored here.
-      name: "shortLinks",
+      // Its online cookies, listed from their side – nothing stored here.
+      name: "onlineCookies",
       type: "join",
-      label: "Short links",
-      collection: "short-links",
+      label: "Online cookies",
+      collection: "online-cookies",
       on: "account",
       admin: { defaultColumns: ["code", "createdAt"] },
     },
@@ -295,7 +295,7 @@ export const Accounts: CollectionConfig = {
       // with it, its page views anonymous again (kept until pruned).
       async ({ id, req }) => {
         await req.payload.delete({
-          collection: "short-links",
+          collection: "online-cookies",
           where: { account: { equals: id } },
           overrideAccess: true,
           req,

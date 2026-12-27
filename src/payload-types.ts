@@ -22,7 +22,7 @@ export interface Config {
   collections: {
     users: User;
     accounts: Account;
-    'short-links': ShortLink;
+    'online-cookies': OnlineCookie;
     'short-link-previews': ShortLinkPreview;
     templates: Template;
     gallery: Gallery;
@@ -37,13 +37,13 @@ export interface Config {
   };
   collectionsJoins: {
     accounts: {
-      shortLinks: 'short-links';
+      onlineCookies: 'online-cookies';
     };
   };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     accounts: AccountsSelect<false> | AccountsSelect<true>;
-    'short-links': ShortLinksSelect<false> | ShortLinksSelect<true>;
+    'online-cookies': OnlineCookiesSelect<false> | OnlineCookiesSelect<true>;
     'short-link-previews': ShortLinkPreviewsSelect<false> | ShortLinkPreviewsSelect<true>;
     templates: TemplatesSelect<false> | TemplatesSelect<true>;
     gallery: GallerySelect<false> | GallerySelect<true>;
@@ -170,8 +170,8 @@ export interface Account {
     | boolean
     | null;
   cookies?: number | null;
-  shortLinks?: {
-    docs?: (string | ShortLink)[];
+  onlineCookies?: {
+    docs?: (string | OnlineCookie)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
@@ -187,12 +187,12 @@ export interface Account {
   createdAt: string;
 }
 /**
- * The models behind short links (…&k=<code> in a link) – made when a visitor puts a cookie online, gone when it is taken back or with the account. Only the model: names and messages stay in the links. Those without an account are made here – by MakerWorld kits or from a link above – and kept until deleted. Tick some to make a MakerWorld kit of them; Seeds renders the pictures.
+ * The cookies put online – each the model behind a short link (…&k=<code> in a link), made when a visitor puts a cookie online, gone when it is taken back or with the account. Only the model: names and messages stay in the links. Those without an account are made here – by MakerWorld kits or from a link above – and kept until deleted. Tick some to make a MakerWorld kit of them; Seeds renders the pictures.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "short-links".
+ * via the `definition` "online-cookies".
  */
-export interface ShortLink {
+export interface OnlineCookie {
   id: string;
   code: string;
   shape: string;
@@ -441,8 +441,8 @@ export interface PayloadLockedDocument {
         value: string | Account;
       } | null)
     | ({
-        relationTo: 'short-links';
-        value: string | ShortLink;
+        relationTo: 'online-cookies';
+        value: string | OnlineCookie;
       } | null)
     | ({
         relationTo: 'short-link-previews';
@@ -551,7 +551,7 @@ export interface AccountsSelect<T extends boolean = true> {
   devices?: T;
   jar?: T;
   cookies?: T;
-  shortLinks?: T;
+  onlineCookies?: T;
   keep?: T;
   passphrase?: T;
   updatedAt?: T;
@@ -559,9 +559,9 @@ export interface AccountsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "short-links_select".
+ * via the `definition` "online-cookies_select".
  */
-export interface ShortLinksSelect<T extends boolean = true> {
+export interface OnlineCookiesSelect<T extends boolean = true> {
   code?: T;
   shape?: T;
   account?: T;
@@ -788,7 +788,7 @@ export interface Makerworld {
          * A short link each – or a creation's link, from “Share creation” or the address bar. In this order on the plate and in the texts.
          */
         cutters: {
-          shortLink?: (string | null) | ShortLink;
+          shortLink?: (string | null) | OnlineCookie;
           link?: string | null;
           id?: string | null;
         }[];

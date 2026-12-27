@@ -10,9 +10,9 @@ import { Accounts } from "./collections/accounts";
 import { Actions } from "./collections/actions";
 import { Gallery } from "./collections/gallery";
 import { Media } from "./collections/media";
+import { OnlineCookies } from "./collections/online-cookies";
 import { PageViews } from "./collections/page-views";
 import { ShortLinkPreviews } from "./collections/short-link-previews";
-import { ShortLinks } from "./collections/short-links";
 import { StatsArchives } from "./collections/stats-archives";
 import { Templates } from "./collections/templates";
 import { Users } from "./collections/users";
@@ -21,6 +21,7 @@ import { Legal } from "./globals/legal";
 import { MakerWorld } from "./globals/makerworld";
 import { Site } from "./globals/site";
 import { Translations } from "./globals/translations";
+import { migrations } from "./migrations";
 import { SEEDS_PATH } from "./seeds/definitions";
 import { seedEndpoint } from "./seeds/endpoint";
 import { LOCALES } from "./seo";
@@ -78,7 +79,7 @@ export default buildConfig({
   collections: [
     Users,
     Accounts,
-    ShortLinks,
+    OnlineCookies,
     ShortLinkPreviews,
     Templates,
     Gallery,
@@ -112,6 +113,9 @@ export default buildConfig({
       retryReads: true,
       retryWrites: true,
     },
+    // Run on start in production, before the first request (migrations/):
+    // a deploy brings its own database changes along.
+    prodMigrations: migrations,
   }),
   secret: process.env.PAYLOAD_SECRET ?? "",
   // Image sizes of the pictures (Media).

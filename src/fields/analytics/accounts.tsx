@@ -56,7 +56,7 @@ const load = async (): Promise<Totals | null> => {
     }),
     // Visitors' only – not the MakerWorld kits' (no account).
     fetch(
-      "/api/short-links?depth=0&limit=1&select[code]=true&where[account][exists]=true",
+      "/api/online-cookies?depth=0&limit=1&select[code]=true&where[account][exists]=true",
       { credentials: "include" }
     ),
   ]);

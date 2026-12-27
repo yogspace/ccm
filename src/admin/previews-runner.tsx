@@ -11,7 +11,7 @@ type State =
   | { status: "failed"; error: string };
 
 /**
- * The Seeds page's pictures of the short links (collections/short-links.ts):
+ * The Seeds page's pictures of the short links (collections/online-cookies.ts):
  * each one drawn on the server (`/:id/preview`, export/server-preview.ts) –
  * the same as a short link's “Render preview again”, so the pictures are
  * the same too – one after another, its old picture replaced. All of them,

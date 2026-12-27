@@ -50,7 +50,7 @@ type Row = {
 /**
  * Which cutters people open, download, keep and share – someone's own
  * drawings and the short links – by the fingerprint of their shape
- * (stats/fingerprint.ts), never the shape itself. Short links (and gallery
+ * (stats/fingerprint.ts), never the shape itself. Online cookies (and gallery
  * cards, by their link) by name and picture; a drawing of someone's own as
  * “#a3f2”, those seen just once only counted. Each counts visits, not
  * clicks: opened (by a link, a short link, the jar), downloaded, kept,

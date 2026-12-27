@@ -25,7 +25,7 @@ type Made =
  * link's code, a visitor's too, then as their online cookie has it – kept
  * for good, with its picture (short-link-client.ts); and the ticked ones as
  * a new MakerWorld kit – several a set, one a single cutter – then on to
- * the kits, where it is first (collections/short-links.ts).
+ * the kits, where it is first (collections/online-cookies.ts).
  */
 export const ShortLinksTools = () => {
   const {
@@ -78,7 +78,7 @@ export const ShortLinksTools = () => {
   const makeKit = async () => {
     setKit("busy");
     try {
-      await send(`${api}/short-links/set`, {
+      await send(`${api}/online-cookies/set`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: getSelectedIds().map(String) }),

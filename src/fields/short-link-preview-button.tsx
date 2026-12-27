@@ -9,7 +9,7 @@ import {
 import { useState } from "react";
 
 /**
- * A short link's picture, drawn on the server (collections/short-links.ts
+ * A short link's picture, drawn on the server (collections/online-cookies.ts
  * `/:id/preview`, export/server-preview.ts): “Create preview” without one,
  * “Render preview again” to replace it – the old one goes. Reloads the
  * document to show it.
@@ -30,7 +30,7 @@ export const ShortLinkPreviewButton = () => {
   const create = async () => {
     setState("busy");
     try {
-      const response = await fetch(`${api}/short-links/${id}/preview`, {
+      const response = await fetch(`${api}/online-cookies/${id}/preview`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

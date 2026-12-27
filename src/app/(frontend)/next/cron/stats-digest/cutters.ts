@@ -14,7 +14,7 @@ import { CUTTER_PICTURE, type ReportCutter } from "./email";
  * The cutters in the mail report – as the admin's Cutters section counts
  * them: by the fingerprint of their shape (stats/fingerprint.ts), each
  * counting visits, not clicks – opened (by a link, a short link, the jar),
- * downloaded, kept, shared. Short links and gallery cards by their name and
+ * downloaded, kept, shared. Online cookies and gallery cards by their name and
  * picture, someone's own drawing as “Zeichnung #a3f2”; those seen in one
  * visit only counted, not listed. Templates apart: which were inserted.
  */
@@ -56,7 +56,7 @@ const fileOf = (dir: string, upload: Upload | string | undefined) => {
 };
 
 /**
- * The cutters the report can name: short links and gallery cards by their
+ * The cutters the report can name: online cookies and gallery cards by their
  * shape's fingerprint (a short link also by its code), templates by id.
  */
 const knownCutters = async (payload: BasePayload) => {
@@ -82,7 +82,12 @@ const knownCutters = async (payload: BasePayload) => {
       shape?: string | null;
       name?: string | null;
       preview?: Upload | string;
-    }>("short-links", { code: true, shape: true, name: true, preview: true }),
+    }>("online-cookies", {
+      code: true,
+      shape: true,
+      name: true,
+      preview: true,
+    }),
     find<{
       name?: string | null;
       link?: string | null;
@@ -100,7 +105,7 @@ const knownCutters = async (payload: BasePayload) => {
     shortCodes.set(link.code, key);
     cutters.set(key, {
       name: link.name || link.code,
-      kind: "Kurzlink",
+      kind: "Online-Keks",
       file: fileOf("short-link-previews", link.preview),
     });
   }
@@ -135,10 +140,10 @@ const pictureOf = async (file: string) => {
     .toBuffer();
 };
 
-/** “Zeichnung #a3f2”, “Kurzlink Ab3dE7x” – a cutter the report cannot name. */
+/** “Zeichnung #a3f2”, “Online-Keks Ab3dE7x” – a cutter the report cannot name. */
 const unnamed = (key: string) =>
   key.startsWith("short:")
-    ? `Kurzlink ${key.slice(6)}`
+    ? `Online-Keks ${key.slice(6)}`
     : `Zeichnung #${key.slice(0, 4)}`;
 
 /** A visit's actions as a short trail: “◇ Herz · ✎ gemalt · ⬇ 3MF”. */

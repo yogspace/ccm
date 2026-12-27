@@ -5,7 +5,7 @@ import { currentForm } from "../link-keys";
 import { readHash } from "../url-state";
 
 /**
- * The admin's short links, in its browser (collections/short-links.ts): a
+ * The admin's short links, in its browser (collections/online-cookies.ts): a
  * creation's link made whole and built, the admin's own short link for it,
  * and its picture drawn on the server. For kits (makerworld-kit.tsx), links
  * given above the list (short-links-tools.tsx) and the Seeds page
@@ -30,7 +30,7 @@ export const send = async <T>(url: string, init: RequestInit) => {
   return body as T;
 };
 
-/** A short link with its creation, whole (collections/short-links.ts). */
+/** A short link with its creation, whole (collections/online-cookies.ts). */
 export type ShortLinkCreation = {
   id: string;
   code: string;
@@ -53,11 +53,14 @@ export const creationsOf = async (
   } = {}
 ) =>
   (
-    await send<{ links: ShortLinkCreation[] }>(`${api}/short-links/creations`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(which),
-    })
+    await send<{ links: ShortLinkCreation[] }>(
+      `${api}/online-cookies/creations`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(which),
+      }
+    )
   ).links;
 
 /** The name a creation's hash or link carries – empty if none. */
@@ -100,7 +103,7 @@ export const buildFromLink = async (link: string) => {
 };
 
 /**
- * A short link's picture, drawn on the server (collections/short-links.ts
+ * A short link's picture, drawn on the server (collections/online-cookies.ts
  * `/:id/preview`) – the one way pictures are drawn, so they all look alike.
  * `force` draws it anew, the old one goes; else only if it has none.
  */
@@ -109,7 +112,7 @@ export const drawPreview = (
   id: string,
   { force = false }: { force?: boolean } = {}
 ) =>
-  send(`${api}/short-links/${id}/preview`, {
+  send(`${api}/online-cookies/${id}/preview`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ force }),
@@ -126,7 +129,7 @@ export const adminShortLink = async (
   { name, label = name, color }: { name: string; label?: string; color: string }
 ) => {
   const link = await send<{ id: string; code: string; preview: boolean }>(
-    `${api}/short-links/kit`,
+    `${api}/online-cookies/kit`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

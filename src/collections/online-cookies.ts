@@ -5,7 +5,7 @@ import { isCode, isSavedCookie, isShape, modelOf } from "../account/rules";
 import { FILAMENTS } from "../filaments";
 import { GREETING_KEYS, MAKERWORLD_GREETING } from "../greeting";
 import { currentForm, linkQuery } from "../link-keys";
-import type { ShortLink } from "../payload-types";
+import type { OnlineCookie } from "../payload-types";
 import { SITE } from "../seo";
 
 /** A creation's hash with its model stood in for by `code`. */
@@ -29,7 +29,7 @@ const idOf = (value: unknown) =>
  * downloaded last, a visitor's as their online cookie has it – else the
  * model alone.
  */
-const creationOf = async (payload: Payload, link: ShortLink) => {
+const creationOf = async (payload: Payload, link: OnlineCookie) => {
   if (link.link) return `${SITE}/${link.link}`;
   const account = idOf(link.account);
   if (account) {
@@ -50,7 +50,7 @@ const creationOf = async (payload: Payload, link: ShortLink) => {
 };
 
 /** The same, its model in it (`s`) – nothing to fetch to build it. */
-export const wholeCreationOf = async (payload: Payload, link: ShortLink) => {
+export const wholeCreationOf = async (payload: Payload, link: OnlineCookie) => {
   const url = new URL(await creationOf(payload, link));
   const query = new URLSearchParams(url.hash.replace(/^#/, ""));
   if (!query.has("s")) {
@@ -75,7 +75,7 @@ export const creationHashOf = async (payload: Payload, linkOrHash: string) => {
   query.delete("k");
   if (!query.has("s") && isCode(code)) {
     const { docs } = await payload.find({
-      collection: "short-links",
+      collection: "online-cookies",
       where: { code: { equals: code } },
       limit: 1,
       depth: 0,
@@ -114,7 +114,7 @@ export const adminShortLinkFor = async (
   const color =
     givenColor && /^#[0-9a-f]{6}$/i.test(givenColor) ? givenColor : null;
   const { docs } = await payload.find({
-    collection: "short-links",
+    collection: "online-cookies",
     where: {
       and: [{ shape: { equals: shape } }, { account: { exists: false } }],
     },
@@ -122,7 +122,7 @@ export const adminShortLinkFor = async (
     depth: 0,
     overrideAccess: true,
   });
-  let link: ShortLink | undefined = docs[0];
+  let link: OnlineCookie | undefined = docs[0];
   if (link) {
     const data = fillOnly
       ? {
@@ -141,7 +141,7 @@ export const adminShortLinkFor = async (
       data.color !== link.color
     ) {
       link = await payload.update({
-        collection: "short-links",
+        collection: "online-cookies",
         id: link.id,
         data,
         depth: 0,
@@ -154,7 +154,7 @@ export const adminShortLinkFor = async (
     const code = newCode();
     try {
       link = await payload.create({
-        collection: "short-links",
+        collection: "online-cookies",
         data: { code, shape, name, link: shortHash(hash, code), color },
         depth: 0,
         overrideAccess: true,
@@ -170,8 +170,11 @@ const unauthorized = () =>
   Response.json({ error: "Unauthorized" }, { status: 401 });
 
 /**
- * Short links: the model of a creation, stood in for in links by its code
- * (`#…&k=<code>` instead of `&s=…`). The page fetches the model by its code
+ * Online cookies: the model of a creation behind a short link, stood in for
+ * in links by its code (`#…&k=<code>` instead of `&s=…`) – named for what
+ * people put online, the link being how it is reached. Until 2026-12 the
+ * collection was “short-links” (migrations/20261227-online-cookies.ts moved
+ * it). The page fetches the model by its code
  * (app/(frontend)/next/shape/[code]/route.ts). Made when a visitor puts a
  * cookie online (account/client.ts) – the rest of the link (name, size, for
  * whom, the message) never comes here – and gone when it is taken back or
@@ -185,9 +188,10 @@ const unauthorized = () =>
  * button, the Seeds page and a kit's download. Ticked in the list, short
  * links become a new kit.
  */
-export const ShortLinks: CollectionConfig = {
-  slug: "short-links",
-  labels: { singular: "Short link", plural: "Short links" },
+export const OnlineCookies: CollectionConfig = {
+  slug: "online-cookies",
+  labels: { singular: "Online cookie", plural: "Online cookies" },
+  typescript: { interface: "OnlineCookie" },
   access: {
     read: authenticated,
     create: () => false,
@@ -201,7 +205,7 @@ export const ShortLinks: CollectionConfig = {
     listSearchableFields: ["code", "name"],
     defaultColumns: ["preview", "name", "code", "open", "account", "createdAt"],
     description:
-      "The models behind short links (…&k=<code> in a link) – made when a visitor puts a cookie online, gone when it is taken back or with the account. Only the model: names and messages stay in the links. Those without an account are made here – by MakerWorld kits or from a link above – and kept until deleted. Tick some to make a MakerWorld kit of them; Seeds renders the pictures.",
+      "The cookies put online – each the model behind a short link (…&k=<code> in a link), made when a visitor puts a cookie online, gone when it is taken back or with the account. Only the model: names and messages stay in the links. Those without an account are made here – by MakerWorld kits or from a link above – and kept until deleted. Tick some to make a MakerWorld kit of them; Seeds renders the pictures.",
     // Above the list: a short link from a link, the ticked ones as a kit.
     components: {
       beforeListTable: ["@/fields/short-links-tools#ShortLinksTools"],
@@ -381,7 +385,7 @@ export const ShortLinks: CollectionConfig = {
         if (body?.own === true) where.push({ account: { exists: false } });
         if (body?.missing === true) where.push({ preview: { exists: false } });
         const { docs } = await req.payload.find({
-          collection: "short-links",
+          collection: "online-cookies",
           where: { and: where },
           pagination: false,
           depth: 0,
@@ -418,7 +422,7 @@ export const ShortLinks: CollectionConfig = {
           return Response.json({ error: "No short links" }, { status: 400 });
         }
         const { docs } = await req.payload.find({
-          collection: "short-links",
+          collection: "online-cookies",
           where: { id: { in: ids } },
           pagination: false,
           depth: 0,

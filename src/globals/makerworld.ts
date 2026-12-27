@@ -4,7 +4,7 @@ import {
   adminShortLinkFor,
   creationHashOf,
   wholeCreationOf,
-} from "../collections/short-links";
+} from "../collections/online-cookies";
 import { FILAMENTS } from "../filaments";
 import { GREETING_LIMITS, MAKERWORLD_GREETING } from "../greeting";
 import type { Makerworld } from "../payload-types";
@@ -112,11 +112,12 @@ export const MakerWorld: GlobalConfig = {
           },
           fields: [
             {
-              // The creation behind it, whole (collections/short-links.ts).
+              // The creation behind it, whole (collections/online-cookies.ts).
               name: "shortLink",
               type: "relationship",
-              relationTo: "short-links",
-              label: "Short link",
+              relationTo: "online-cookies",
+              // Stored as `shortLink` – the collection's name before.
+              label: "Online cookie",
               admin: { appearance: "drawer", allowCreate: false },
             },
             {
@@ -145,7 +146,7 @@ export const MakerWorld: GlobalConfig = {
         // Saved: every cutter has its short link – the admin's own for its
         // model, named after kit and cutter where it has no name yet (the
         // kit downloaded renames it). Its picture is drawn on the server
-        // (collections/short-links.ts; fields/kit-previews.tsx checks).
+        // (collections/online-cookies.ts; fields/kit-previews.tsx checks).
         for (const kit of (doc as Makerworld).kits ?? []) {
           for (const cutter of kit.cutters ?? []) {
             try {
@@ -154,7 +155,7 @@ export const MakerWorld: GlobalConfig = {
                   ? cutter.shortLink
                   : cutter.shortLink
                     ? await req.payload.findByID({
-                        collection: "short-links",
+                        collection: "online-cookies",
                         id: cutter.shortLink,
                         depth: 0,
                         overrideAccess: true,
