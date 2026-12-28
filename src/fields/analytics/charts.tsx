@@ -865,6 +865,50 @@ export const deviceSlices = (classes: (string | null | undefined)[]) => {
     }));
 };
 
+/**
+ * Parts in fixed hues and a fixed order around the ring, the rest as
+ * “Other” last. The order is part of the colors: neighbors around the ring
+ * stay apart for every kind of color vision (dataviz validator, light and
+ * dark) – the orange and the yellow, alike in some eyes, never touch, nor
+ * the green and the grey of “Other”. Hence four named parts, not more.
+ */
+const fixedSlices = (
+  names: (string | null | undefined)[],
+  order: readonly string[]
+): Slice[] => {
+  const counts = new Map<string, number>();
+  for (const value of names) {
+    const key = value && order.includes(value) ? value : "Other";
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...order, "Other"]
+    .filter((name) => counts.has(name))
+    .map((name) => {
+      const slot = order.indexOf(name);
+      return {
+        name,
+        value: counts.get(name) ?? 0,
+        color: slot < 0 ? "var(--viz-other)" : `var(--viz-${slot + 1})`,
+      };
+    });
+};
+
+/**
+ * Systems: Windows and macOS (the desktop's) in hues that read apart even
+ * without the phones', likewise iOS and Android without the desktop's.
+ */
+const SYSTEMS = ["Windows", "iOS", "Android", "macOS"] as const;
+
+/** Page views by system, without versions (`osFamily`). */
+export const systemSlices = (systems: (string | null | undefined)[]) =>
+  fixedSlices(systems, SYSTEMS);
+
+const BROWSERS = ["Chrome", "Safari", "Firefox", "Edge"] as const;
+
+/** Page views by browser, without versions (`browserName`). */
+export const browserSlices = (browsers: (string | null | undefined)[]) =>
+  fixedSlices(browsers, BROWSERS);
+
 /** Each page in its hue – German in the first shade, English in the second. */
 const PAGE_COLORS: Record<string, [string, string]> = {
   Editor: ["var(--viz-1)", "var(--viz-1-alt)"],

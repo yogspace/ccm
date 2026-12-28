@@ -78,6 +78,21 @@ export const Badge = ({
   </span>
 );
 
+/**
+ * A profile's key numbers in one strip – the number large, what it counts
+ * below; on a narrow screen the strip wraps into rows.
+ */
+export const Figures = ({ items }: { items: [string, string][] }) => (
+  <dl className="stats-viz__figures">
+    {items.map(([label, value]) => (
+      <div key={label}>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
 /** “1 account”, “3 accounts”. */
 export const accountCount = (n: number) =>
   `${fmt(n)} ${n === 1 ? "account" : "accounts"}`;

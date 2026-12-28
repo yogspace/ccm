@@ -4,15 +4,18 @@ import { TRACKING } from "../../stats/config";
 import { journeysOf } from "../../stats/journeys";
 import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
-import { deviceProfile } from "../../stats/visit-matrix";
+import { browserName, deviceProfile, osFamily } from "../../stats/visit-matrix";
 import {
   BarList,
   barTable,
+  browserSlices,
   ChartCard,
   DeviceColumns,
   deviceSlices,
   pageSlices,
   Ring,
+  type Slice,
+  systemSlices,
 } from "./charts";
 import {
   inWindow,
@@ -21,9 +24,44 @@ import {
   toggleFilter,
   useAnalytics,
 } from "./data";
+import type { FilterKey } from "./filters";
 import { accountCount, fmt, Loading, MUTED, Note, ResetChip } from "./parts";
+import { ProfileHost } from "./profile-stack";
 import { sourceIcon } from "./source-icons";
 import { VisitBrowser } from "./visit-browser";
+
+/** A ring of page views whose parts filter – all but “Other”. */
+const FilterRing = ({
+  title,
+  what,
+  slices,
+  filter,
+  picked,
+}: {
+  title: string;
+  /** The first column of the table – “System”. */
+  what: string;
+  slices: Slice[];
+  filter: FilterKey;
+  picked: string | null;
+}) => (
+  <ChartCard
+    table={{
+      head: [what, "Page views"],
+      rows: slices.map((slice) => [slice.name, slice.value]),
+    }}
+    title={title}
+  >
+    <Ring
+      onPick={(slice) =>
+        slice.name !== "Other" && toggleFilter(filter, slice.name)
+      }
+      picked={picked}
+      slices={slices}
+      unit="page views"
+    />
+  </ChartCard>
+);
 
 /**
  * Who opened what – on which devices, and where they came from. In the
@@ -65,6 +103,8 @@ export const AnalyticsVisitors = () => {
   ).map(([name, value]) => ({ name, value, icon: sourceIcon(name) }));
   const pages = pageSlices(views.map((row) => row.path));
   const devices = deviceSlices(views.map((row) => row.device));
+  const systems = systemSlices(views.map((row) => osFamily(row.os)));
+  const browsers = browserSlices(views.map((row) => browserName(row.browser)));
   // The campaign (`TRACKING.campaigns`) only where the first page had one.
   const campaigns = tally(
     views.filter((row) => row.campaign).map((row) => row.campaign)
@@ -144,23 +184,31 @@ export const AnalyticsVisitors = () => {
             >
               <Ring slices={pages} unit="page views" />
             </ChartCard>
-            <ChartCard
-              table={{
-                head: ["Device", "Page views"],
-                rows: devices.map((slice) => [slice.name, slice.value]),
-              }}
+            <FilterRing
+              filter="deviceClass"
+              picked={filters.deviceClass ?? null}
+              slices={devices}
               title="Devices"
-            >
-              <Ring
-                onPick={(slice) =>
-                  slice.name !== "Other" &&
-                  toggleFilter("deviceClass", slice.name)
-                }
-                picked={filters.deviceClass ?? null}
-                slices={devices}
-                unit="page views"
-              />
-            </ChartCard>
+              what="Device"
+            />
+          </div>
+          {/* Most used first, by page view – without versions; the device
+              profiles below keep class, system and browser together. */}
+          <div className="stats-viz__grid">
+            <FilterRing
+              filter="os"
+              picked={filters.os ?? null}
+              slices={systems}
+              title="Systems"
+              what="System"
+            />
+            <FilterRing
+              filter="browser"
+              picked={filters.browser ?? null}
+              slices={browsers}
+              title="Browsers"
+              what="Browser"
+            />
           </div>
           <ChartCard
             aside="without internal navigation"
@@ -286,7 +334,9 @@ export const AnalyticsVisitors = () => {
               }
               title="Visitors"
             >
-              <VisitBrowser groupAccounts journeys={journeys} />
+              <ProfileHost>
+                <VisitBrowser groupAccounts journeys={journeys} />
+              </ProfileHost>
             </ChartCard>
           )}
         </>

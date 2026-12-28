@@ -1,5 +1,5 @@
 import { TRACKING } from "../../stats/config";
-import { deviceProfile } from "../../stats/visit-matrix";
+import { browserName, deviceProfile, osFamily } from "../../stats/visit-matrix";
 
 /**
  * Narrowing the analytics down: every row the admin clicks (a source, a
@@ -11,6 +11,8 @@ import { deviceProfile } from "../../stats/visit-matrix";
 
 export type FilterKey =
   | "deviceClass"
+  | "os"
+  | "browser"
   | "profile"
   | "source"
   | "country"
@@ -23,6 +25,8 @@ export type Filters = Partial<Record<FilterKey, string>>;
 
 export const FILTER_LABELS: Record<FilterKey, string> = {
   deviceClass: "Device",
+  os: "System",
+  browser: "Browser",
   profile: "Device profile",
   source: "Source",
   country: "Country",
@@ -82,6 +86,9 @@ export const cutterKey = (
 /** What a visit is filtered by. */
 export type VisitFacts = {
   deviceClass: string | null;
+  /** The system and browser without versions – “iOS”, “Safari”. */
+  os: string | null;
+  browser: string | null;
   profile: string;
   source: string;
   country: string | null;
@@ -125,6 +132,8 @@ export const visitFacts = (
   for (const [key, first] of firsts) {
     facts.set(key, {
       deviceClass: first.device || null,
+      os: osFamily(first.os),
+      browser: browserName(first.browser),
       profile: deviceProfile(first),
       source: first.referrer || "—",
       country: first.country || null,

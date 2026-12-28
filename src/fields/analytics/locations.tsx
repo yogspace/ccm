@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { TRACKING } from "../../stats/config";
 import { atlasKey, countryName, languageName } from "../../stats/country-codes";
+import { pageOnly } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
 import type { Visit } from "../../stats/visit-matrix";
 import { countryFlag } from "../../stats/visit-name";
@@ -133,8 +134,9 @@ export const AnalyticsLocations = () => {
     })
   );
 
-  // The heatmap: every located view as page × place – the grid of Visitors,
-  // the place standing where the device stands there.
+  // The heatmap: every located view as place × page – a place a row, the
+  // two pages (editor, card; the language is told below) its columns, so
+  // it fits a phone however many places there are.
   const levels = LEVELS.filter(
     (option) =>
       option.value === "country" ||
@@ -144,7 +146,7 @@ export const AnalyticsLocations = () => {
     levels.find((option) => option.value === level) ??
     levels[levels.length - 1];
   const places: Visit[] = located.map((row) => ({
-    page: row.path || "—",
+    page: pageOnly(row.path || "—"),
     device: placeOf(row, levelInfo.value),
     at: new Date(row.createdAt).getTime(),
   }));
@@ -222,10 +224,13 @@ export const AnalyticsLocations = () => {
                 />
               ) : undefined
             }
-            title={`Pages × ${levelInfo.many}`}
+            title={`${levelInfo.label}: editor or card`}
           >
             <VisitMatrix
               columnNoun={{ one: "place", many: levelInfo.many }}
+              maxColumns={2}
+              rows="device"
+              swappable={false}
               visits={places}
             />
           </ChartCard>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { LOCALE } from "../../stats/config";
 import { countryName } from "../../stats/country-codes";
 import { FUNNEL } from "../../stats/funnel";
@@ -8,13 +9,39 @@ import { pathLabel } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
 import { deviceProfile } from "../../stats/visit-matrix";
 import { countryFlag } from "../../stats/visit-name";
+import { NameChip } from "../name-chip";
 import { BarList, DeviceColumns, InlineCounts } from "./charts";
+import { CutterLinks } from "./cutter-thumb";
 import { useAnalytics } from "./data";
 import { cutterKey, visitKey } from "./filters";
-import { fmt, MUTED } from "./parts";
-import { cutterLabel } from "./range";
+import { Overlay } from "./journey-overlay";
+import { Figures, fmt, MUTED } from "./parts";
+import { useOpenProfile } from "./profile-nav";
 import { sourceIcon } from "./source-icons";
 import { trailOf, useVisitActions } from "./trail";
+
+/** The account in the admin – from a visitor's or the account's profile. */
+export const AccountLink = ({ id }: { id: string }) => (
+  <Link className="stats-viz__pill" href={`/admin/collections/accounts/${id}`}>
+    Open account →
+  </Link>
+);
+
+/** An account's profile as a page of its own (profile-stack.tsx). */
+export const AccountPage = ({ id }: { id: string }) => {
+  const name = useAnalytics().data?.accountNames.get(id) ?? "Account";
+  return (
+    <Overlay
+      aside={<AccountLink id={id} />}
+      icon={<NameChip account name={name} size={56} />}
+      maxWidth={900}
+      subtitle="Account · all its visits, on every device"
+      title={name}
+    >
+      <AccountProfile id={id} name={name} />
+    </Overlay>
+  );
+};
 
 /** A day's heading: “Today”, “Yesterday”, else “Fri, 27.11.”. */
 const dayLabel = (t: number) => {
@@ -40,11 +67,12 @@ const clock = (t: number) =>
 /**
  * The account's visits by day – what it did, and nothing it says above
  * already: the time, the device without its class word, where it came
- * from, and its trail. No name, no chip, nothing to open.
+ * from, and its trail. Each opens the visit's own profile.
  */
 const VisitDays = ({ journeys }: { journeys: Journey[] }) => {
   const data = useAnalytics().raw;
   const byVisit = useVisitActions();
+  const open = useOpenProfile();
   const days = new Map<string, Journey[]>();
   for (const journey of journeys) {
     const key = new Date(journey.start).toDateString();
@@ -72,16 +100,12 @@ const VisitDays = ({ journeys }: { journeys: Journey[] }) => {
               ? trailOf(actions, data.cutters, data.shortCodes)
               : "";
             return (
-              <div
+              <button
+                aria-haspopup="dialog"
+                className="stats-viz__day-visit"
                 key={journey.key}
-                style={{
-                  alignItems: "baseline",
-                  borderTop: "1px solid var(--theme-elevation-100)",
-                  display: "grid",
-                  gap: "2px 14px",
-                  gridTemplateColumns: "3.2rem minmax(0, 1fr)",
-                  paddingTop: 6,
-                }}
+                onClick={() => open({ kind: "visit", key: journey.key })}
+                type="button"
               >
                 <span
                   style={{
@@ -134,7 +158,7 @@ const VisitDays = ({ journeys }: { journeys: Journey[] }) => {
                     )}
                   </span>
                 </span>
-              </div>
+              </button>
             );
           })}
         </section>
@@ -210,19 +234,20 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
   }
   const cutterRows = [...cutters.entries()]
     .map(([key, row]) => ({
-      name: raw.cutters.get(key)?.name ?? cutterLabel(key),
-      value: new Set([...row.opened, ...row.downloaded, ...row.kept]).size,
-      tag:
+      key,
+      visits: new Set([...row.opened, ...row.downloaded, ...row.kept]).size,
+      note:
         [
+          row.opened.size ? `opened ${fmt(row.opened.size)}×` : null,
           row.downloaded.size
-            ? `${fmt(row.downloaded.size)}× downloaded`
+            ? `downloaded ${fmt(row.downloaded.size)}×`
             : null,
-          row.kept.size ? `${fmt(row.kept.size)}× kept` : null,
+          row.kept.size ? `kept ${fmt(row.kept.size)}×` : null,
         ]
           .filter(Boolean)
           .join(" · ") || undefined,
     }))
-    .sort((a, b) => b.value - a.value);
+    .sort((a, b) => b.visits - a.visits);
 
   const sources = tally(journeys.map((j) => j.source)).map(
     ([source, value]) => ({
@@ -241,19 +266,13 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
   const starts = journeys.map((j) => j.start);
   const count = (names: Set<string>) =>
     actions.filter((action) => names.has(action.name)).length;
-  const facts: [string, string][] = [
-    ["Visits", fmt(journeys.length)],
-    ["Page views", fmt(views.length)],
-    ["Devices", fmt(devices.length)],
-    ["Cutters", fmt(cutterRows.length)],
-    ["Downloads", fmt(count(FUNNEL.downloaded))],
-    ["Kept as cookie", fmt(count(new Set(["cookie-saved"])))],
-    ...(starts.length
-      ? ([
-          ["First seen", day(Math.min(...starts))],
-          ["Last seen", day(Math.max(...starts))],
-        ] as [string, string][])
-      : []),
+  const figures: [string, string][] = [
+    ["visits", fmt(journeys.length)],
+    ["page views", fmt(views.length)],
+    ["devices", fmt(devices.length)],
+    ["cutters", fmt(cutterRows.length)],
+    ["downloads", fmt(count(FUNNEL.downloaded))],
+    ["kept as cookie", fmt(count(new Set(["cookie-saved"])))],
   ];
 
   if (journeys.length === 0) {
@@ -267,31 +286,25 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
 
   return (
     <>
-      <div className="stats-viz__visitor stats-viz__profile">
-        <div className="stats-viz__visitor-about">
-          <dl className="stats-viz__facts">
-            {facts.map(([label, value]) => (
-              <div className="stats-viz__fact" key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <section className="stats-viz__visitor-path">
-          <h4 className="stats-viz__eyebrow">Cutters</h4>
+      <div style={{ display: "grid", gap: 10 }}>
+        <Figures items={figures} />
+        <p className="stats-viz__quiet">
+          First seen {day(Math.min(...starts))} · last seen{" "}
+          {day(Math.max(...starts))}
+        </p>
+      </div>
+      <div className="stats-viz__profile-cols">
+        <section>
+          <h4 className="stats-viz__eyebrow">Its cutters</h4>
           {cutterRows.length > 0 ? (
-            <BarList
-              bars={false}
-              entries={cutterRows}
-              legend={false}
-              limit={8}
-            />
+            <CutterLinks items={cutterRows} />
           ) : (
-            <p style={{ color: MUTED, fontSize: 13, margin: 0 }}>
+            <p className="stats-viz__quiet">
               None yet – counted since the fingerprint of a shape is sent.
             </p>
           )}
+        </section>
+        <section>
           <h4 className="stats-viz__eyebrow">Where it came from</h4>
           <InlineCounts entries={sources} />
           {countries.length > 0 && (
@@ -302,30 +315,18 @@ export const AccountProfile = ({ id, name }: { id: string; name: string }) => {
           )}
         </section>
       </div>
-      <h4
-        className="stats-viz__eyebrow"
-        style={{
-          borderTop: "1px solid var(--theme-elevation-100)",
-          marginTop: 20,
-          paddingTop: 16,
-        }}
-      >
-        Devices
-      </h4>
-      <DeviceColumns entries={devices}>
-        {(list) => <BarList bars={false} entries={list} legend={false} />}
-      </DeviceColumns>
-      <h4
-        className="stats-viz__eyebrow"
-        style={{
-          borderTop: "1px solid var(--theme-elevation-100)",
-          marginTop: 20,
-          paddingTop: 16,
-        }}
-      >
-        Visits · {fmt(journeys.length)} · last days kept
-      </h4>
-      <VisitDays journeys={journeys} />
+      <section className="stats-viz__profile-section">
+        <h4 className="stats-viz__eyebrow">Devices</h4>
+        <DeviceColumns entries={devices}>
+          {(list) => <BarList bars={false} entries={list} legend={false} />}
+        </DeviceColumns>
+      </section>
+      <section className="stats-viz__profile-section">
+        <h4 className="stats-viz__eyebrow">
+          Visits · {fmt(journeys.length)} · last days kept
+        </h4>
+        <VisitDays journeys={journeys} />
+      </section>
     </>
   );
 };

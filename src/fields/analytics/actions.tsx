@@ -1,7 +1,7 @@
 "use client";
 
 import { ACTION_GROUPS, ACTION_NAMES, actionLabel } from "../../stats/actions";
-import { pathLabel } from "../../stats/page-names";
+import { pageOnly } from "../../stats/page-names";
 import { tally } from "../../stats/tally";
 import { type BarEntry, BarList, barTable, ChartCard, Key } from "./charts";
 import { inWindow, rangeWindow, useAnalytics } from "./data";
@@ -82,7 +82,8 @@ export const AnalyticsActions = () => {
     (row) => row.name === "template" && !row.ref
   ).length;
 
-  const pages = tally(actions.map((row) => pathLabel(row.path ?? "—"))).map(
+  // Editor or card – the language would only double the rows.
+  const pages = tally(actions.map((row) => pageOnly(row.path ?? "—"))).map(
     ([name, value]) => ({ name, value })
   );
 

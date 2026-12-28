@@ -129,6 +129,7 @@ export const VisitMatrix = ({
   maxColumns,
   otherInMax,
   swappable = true,
+  rows: firstRows = "page",
 }: {
   visits: Visit[];
   /** Deletes all views of a column (device profile, visitor); without it there is no button. */
@@ -142,8 +143,10 @@ export const VisitMatrix = ({
   otherInMax?: boolean;
   /** Whether the axes can be turned (“By page” / “By …”). */
   swappable?: boolean;
+  /** What the rows are at first – the pages, or the columns' noun. */
+  rows?: VisitAxis;
 }) => {
-  const [rowAxis, setRowAxis] = useState<VisitAxis>("page");
+  const [rowAxis, setRowAxis] = useState<VisitAxis>(firstRows);
   const [expanded, setExpanded] = useState(false);
   const [hover, setHover] = useState<Hover | null>(null);
   const [sortCol, setSortCol] = useState<string | null>(null);
@@ -406,7 +409,8 @@ export const VisitMatrix = ({
         >
           <thead>
             <tr>
-              <th style={{ minWidth: 160 }} />
+              {/* Narrow enough that a few columns fit a phone. */}
+              <th style={{ minWidth: 110 }} />
               {columns.map((col) => {
                 const active = activeCol === col;
                 return (
@@ -426,7 +430,7 @@ export const VisitMatrix = ({
                       fontWeight: active ? 600 : 400,
                       verticalAlign: "bottom",
                       textAlign: "center",
-                      minWidth: 64,
+                      minWidth: 56,
                       height: 1,
                     }}
                   >

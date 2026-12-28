@@ -563,6 +563,9 @@ html[data-theme="dark"] {
   --viz-1: #2a78d6;
   --viz-2: #eb6834;
   --viz-3: #1baf7a;
+  // The fourth only in rings with a fixed order (charts.tsx `fixedSlices`):
+  // beside the orange it would be too alike.
+  --viz-4: #f2a600;
   // A second shade of the first two – the pages ring's English (Editor
   // and Card in their hue, EN further from the ground than DE).
   --viz-1-alt: #184f95;
@@ -594,6 +597,7 @@ html[data-theme="dark"] .stats-viz {
   --viz-1: #3987e5;
   --viz-2: #d95926;
   --viz-3: #199e70;
+  --viz-4: #d28e05;
   --viz-1-alt: #8fbdf2;
   --viz-2-alt: #f0956c;
   --viz-other: #5f5e59;
@@ -619,7 +623,8 @@ html[data-theme="dark"] .stats-viz {
 .stats-viz__grid {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  // Never wider than the card's row – on a phone one card below the other.
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   margin-bottom: 16px;
 }
 
@@ -662,36 +667,493 @@ html[data-theme="dark"] .stats-viz {
   --viz-down-text: #e66767;
 }
 
-// The overlays (fields/analytics/journey-overlay.tsx, `Overlay`).
+// The overlays (fields/analytics/journey-overlay.tsx, `Overlay`): a card in
+// the middle, on the phone a sheet from the bottom. The dialog itself
+// scrolls – and only it: the page behind stands still while one is open
+// (a native dialog blocks clicks behind it, not scrolling).
+html:has(.stats-viz__dialog[open]) {
+  overflow: hidden;
+}
+
 .stats-viz__dialog {
   background: var(--theme-elevation-0);
   border: 1px solid var(--theme-elevation-150);
-  border-radius: var(--style-radius-m);
-  box-shadow: 0 24px 64px -24px rgb(0 0 0 / 0.5);
+  border-radius: 16px;
+  box-shadow: 0 32px 80px -24px rgb(0 0 0 / 0.55);
   color: var(--theme-elevation-800);
-  max-height: calc(100vh - 48px);
-  max-width: min(1280px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  max-width: min(var(--dialog-width, 1280px), calc(100vw - 32px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0;
   width: 100%;
 
   &::backdrop {
-    background: rgb(0 0 0 / 0.45);
+    background: rgb(12 12 12 / 0.5);
+    backdrop-filter: blur(3px);
+  }
+
+  @media (max-width: 640px) {
+    border-radius: 20px 20px 0 0;
+    border-width: 1px 0 0;
+    margin: auto 0 0;
+    max-height: calc(100dvh - 28px);
+    max-width: 100%;
   }
 }
 
-.stats-viz__dialog-body {
-  padding: 20px 24px 24px;
-}
+// Opened: rises and fades in (the sheet slides up); one profile from
+// inside another slides in from the side it goes to.
+.stats-viz__dialog--open {
+  animation: stats-dialog-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
-// Narrow, the close button would wrap below the name – it goes above it,
-// at the right, where a sheet's close is looked for.
-.stats-viz__dialog-close {
-  display: inline-flex;
+  &::backdrop {
+    animation: stats-fade-in 220ms ease;
+  }
 
   @media (max-width: 640px) {
-    order: -1;
-    justify-content: flex-end;
+    animation: stats-sheet-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+.stats-viz__dialog--push .stats-viz__dialog-body {
+  animation: stats-page-push 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.stats-viz__dialog--pop .stats-viz__dialog-body {
+  animation: stats-page-pop 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes stats-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+@keyframes stats-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes stats-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes stats-page-push {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes stats-page-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-viz__dialog,
+  .stats-viz__dialog::backdrop,
+  .stats-viz__dialog-body {
+    animation: none !important;
+  }
+}
+
+// The bar on top: back on the left, close on the right – it stays while the
+// profile scrolls, and once the head has gone under it, the name appears
+// between them. Until then it lies over the head, see-through.
+.stats-viz__dialog-bar {
+  align-items: center;
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  display: flex;
+  gap: 10px;
+  min-height: 60px;
+  padding: 12px 14px 12px 16px;
+  pointer-events: none;
+  position: sticky;
+  top: 0;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+  z-index: 3;
+
+  > button {
+    pointer-events: auto;
+  }
+
+  &.is-stuck,
+  .stats-viz__dialog--back & {
+    background: var(--theme-elevation-0);
+  }
+
+  &.is-stuck {
+    border-bottom-color: var(--theme-elevation-100);
+    pointer-events: auto;
+  }
+}
+
+.stats-viz__dialog-title {
+  color: var(--theme-elevation-1000);
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateY(4px);
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+  white-space: nowrap;
+
+  .is-stuck > & {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.stats-viz__dialog-x,
+.stats-viz__dialog-back {
+  align-items: center;
+  background: var(--theme-elevation-0);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 999px;
+  color: var(--theme-elevation-1000);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font: inherit;
+  height: 36px;
+  justify-content: center;
+  transition: background-color 120ms ease;
+
+  &:hover {
+    background: var(--theme-elevation-50);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--viz-1);
+    outline-offset: 2px;
+  }
+}
+
+.stats-viz__dialog-x {
+  margin-inline-start: auto;
+  padding: 0;
+  width: 36px;
+}
+
+// “‹ Drawing #848e” – the name of the profile below, cut short if long.
+.stats-viz__dialog-back {
+  font-size: 13px;
+  gap: 2px;
+  max-width: min(55%, 260px);
+  padding: 0 14px 0 8px;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // With the way back, the name in the bar waits on the right of it.
+  + .stats-viz__dialog-title {
+    padding-inline-start: 4px;
+  }
+}
+
+// Without a way back the head moves up beside the close button.
+.stats-viz__dialog-body {
+  margin-top: -60px;
+  padding: 18px 28px 32px;
+
+  .stats-viz__dialog--back & {
+    margin-top: 0;
+    padding-top: 6px;
+  }
+
+  @media (max-width: 640px) {
+    padding: 18px 18px calc(28px + env(safe-area-inset-bottom));
+  }
+}
+
+.stats-viz__dialog-head {
+  align-items: center;
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-bottom: 22px;
+  padding-inline-end: 48px;
+
+  .stats-viz__dialog--back & {
+    padding-inline-end: 0;
+  }
+}
+
+.stats-viz__dialog-icon {
+  display: inline-flex;
+  grid-row: span 2;
+}
+
+.stats-viz__dialog-name {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+
+  h3 {
+    color: var(--theme-elevation-1000);
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  > span {
+    color: var(--theme-elevation-500);
+    font-size: 13px;
+  }
+}
+
+.stats-viz__dialog-aside {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 2;
+  padding-top: 6px;
+}
+
+// A small rounded link or button – “Open ↗”, “All its visits →”.
+.stats-viz__pill {
+  background: none;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 999px;
+  color: var(--theme-elevation-800);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 3px 12px;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--theme-elevation-50);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--viz-1);
+    outline-offset: 2px;
+  }
+}
+
+.stats-viz__quiet {
+  color: var(--theme-elevation-500);
+  font-size: 13px;
+  margin: 0;
+}
+
+// A profile's key numbers (parts.tsx `Figures`): one strip, hairlines
+// between – on a phone it wraps, every row filled.
+.stats-viz__figures {
+  border: 1px solid var(--theme-elevation-100);
+  border-radius: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  overflow: hidden;
+
+  > div {
+    border-left: 1px solid var(--theme-elevation-100);
+    border-top: 1px solid var(--theme-elevation-100);
+    display: flex;
+    flex: 1 1 96px;
+    flex-direction: column-reverse;
+    gap: 2px;
+    // Under the strip's own edge – only the lines between show.
+    margin: -1px 0 0 -1px;
+    min-width: 0;
+    padding: 12px 14px 11px;
+  }
+
+  dt {
+    color: var(--theme-elevation-500);
+    font-size: 11.5px;
+  }
+
+  dd {
+    color: var(--theme-elevation-1000);
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    line-height: 1.15;
+    margin: 0;
+  }
+}
+
+// A cutter's profile: its picture beside the numbers, on a phone above.
+.stats-viz__profile-top {
+  align-items: start;
+  display: grid;
+  gap: 16px 24px;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stats-viz__profile-top--bare {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stats-viz__hero {
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  display: block;
+  object-fit: cover;
+  width: 100%;
+}
+
+// Two columns of sections below – one on a phone; each section after the
+// first on a line of its own.
+.stats-viz__profile-cols {
+  border-top: 1px solid var(--theme-elevation-100);
+  display: grid;
+  gap: 8px 32px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 24px;
+  padding-top: 20px;
+
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  > section {
+    min-width: 0;
+  }
+
+  .stats-viz__eyebrow:not(:first-child) {
+    margin-top: 20px;
+  }
+}
+
+.stats-viz__profile-section {
+  border-top: 1px solid var(--theme-elevation-100);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+
+// A cutter's picture in a square (cutter-thumb.tsx): it fills it – the
+// previews bring their own ground.
+.stats-viz__thumb {
+  align-items: center;
+  background: var(--theme-elevation-100);
+  color: var(--theme-elevation-500);
+  display: grid;
+  flex: none;
+  font-family: ui-monospace, monospace;
+  justify-items: center;
+  overflow: hidden;
+
+  img {
+    display: block;
+    height: 100%;
+    object-fit: cover;
     width: 100%;
+  }
+}
+
+// Cutters to open, in a visit's or an account's profile.
+.stats-viz__cutter-links {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+
+  button {
+    align-items: center;
+    background: none;
+    border: none;
+    border-radius: 12px;
+    color: var(--theme-elevation-500);
+    cursor: pointer;
+    display: grid;
+    font: inherit;
+    gap: 12px;
+    grid-template-columns: 40px minmax(0, 1fr) 16px;
+    padding: 6px 8px 6px 6px;
+    text-align: left;
+    width: 100%;
+
+    &:hover {
+      background: var(--theme-elevation-50);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--viz-1);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.stats-viz__cutter-link-text {
+  display: grid;
+  min-width: 0;
+
+  strong,
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    color: var(--theme-elevation-1000);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 11.5px;
+  }
+}
+
+// An account's visit by day – a row that opens the visit.
+.stats-viz__day-visit {
+  align-items: baseline;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  border-top: 1px solid var(--theme-elevation-100);
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  font: inherit;
+  gap: 2px 14px;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  padding: 8px 6px 6px;
+  text-align: left;
+  width: 100%;
+
+  &:hover {
+    background: var(--theme-elevation-50);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--viz-1);
+    outline-offset: -2px;
   }
 }
 
@@ -780,32 +1242,17 @@ html[data-theme="dark"] .stats-viz {
   justify-content: flex-end;
 }
 
-// Inside an overlay: no frame of its own – the overlay is the frame.
+// Inside a profile: no frame and no height of its own – the profile
+// scrolls, not a list inside it; the day headings stay below its bar.
 .stats-viz__visit-list--within {
   border: none;
   border-radius: 0;
   border-top: 1px solid var(--theme-elevation-100);
-  max-height: min(60vh, 560px);
-}
+  max-height: none;
+  overflow: visible;
 
-// Back from a visitor to the list it was opened from.
-.stats-viz__back {
-  background: none;
-  border: 1px solid var(--theme-elevation-150);
-  border-radius: 999px;
-  color: var(--theme-elevation-800);
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  padding: 3px 12px;
-
-  &:hover {
-    background: var(--theme-elevation-50);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--viz-1);
-    outline-offset: 2px;
+  .stats-viz__visit-day {
+    top: 60px;
   }
 }
 
@@ -882,27 +1329,23 @@ html[data-theme="dark"] .stats-viz {
   text-transform: uppercase;
 }
 
-// In the profiles (cutters, accounts) each section after the first stands
-// on a line of its own.
-.stats-viz__profile .stats-viz__eyebrow:not(:first-child) {
-  border-top: 1px solid var(--theme-elevation-100);
-  margin-top: 18px;
-  padding-top: 16px;
-}
-
-// The facts as small tiles, two in a row.
+// A visit's facts as a small sheet, two in a row, hairlines between.
 .stats-viz__facts {
+  border: 1px solid var(--theme-elevation-100);
+  border-radius: 12px;
   display: grid;
-  gap: 8px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
+  overflow: hidden;
 }
 
 .stats-viz__fact {
-  background: var(--theme-elevation-50);
-  border-radius: var(--style-radius-m);
+  border-left: 1px solid var(--theme-elevation-100);
+  border-top: 1px solid var(--theme-elevation-100);
+  // Under the sheet's own edge – only the lines between show.
+  margin: -1px 0 0 -1px;
   min-width: 0;
-  padding: 8px 10px;
+  padding: 9px 12px 8px;
 
   dt {
     color: var(--theme-elevation-500);

@@ -12,6 +12,13 @@ export const pathName = (path: string): PathName | null => {
   return { label: PAGES[match[2] ?? ""], locale: match[1] };
 };
 
+/**
+ * Only which page, not in which language – “Editor” or “Card”; anything
+ * else keeps its path. Where the language is told elsewhere (Locations,
+ * Actions), it would only double the rows.
+ */
+export const pageOnly = (path: string) => pathName(path)?.label ?? path;
+
 /** “Card (EN)” – for places that only take text. */
 export const pathLabel = (path: string) => {
   const name = pathName(path);

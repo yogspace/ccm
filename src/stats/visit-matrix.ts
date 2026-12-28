@@ -47,6 +47,13 @@ export const browserName = (browser?: string | null) =>
   browser ? browser.replace(/\s+\d+(?:\.\d+)*$/, "") : null;
 
 /**
+ * A system without its version or model – “iOS 18” → “iOS”, “Android 16 ·
+ * SM-S921U” → “Android”, “macOS 13” → “macOS”.
+ */
+export const osFamily = (os?: string | null) =>
+  os ? (os.split(/[\s·]+/)[0] ?? null) : null;
+
+/**
  * A device profile as the statistics show it: class, system and browser –
  * the browser's version is kept with the rows (and accounts' devices), but
  * not told apart here.
