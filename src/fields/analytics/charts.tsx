@@ -680,6 +680,7 @@ export const Ring = ({
   unit,
   onPick,
   picked = null,
+  ranked = false,
 }: {
   slices: Slice[];
   unit: string;
@@ -687,6 +688,11 @@ export const Ring = ({
   onPick?: (slice: Slice) => void;
   /** The part filtered by – marked. */
   picked?: string | null;
+  /**
+   * The legend most first (“Other” last) – the ring keeps its fixed order,
+   * which its colors rely on.
+   */
+  ranked?: boolean;
 }) => {
   const [active, setActive] = useState<number | null>(null);
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
@@ -704,6 +710,13 @@ export const Ring = ({
     return arc;
   });
   const shown = active === null ? null : slices[active];
+  const legend = ranked
+    ? [...slices].sort(
+        (a, b) =>
+          Number(a.name === "Other") - Number(b.name === "Other") ||
+          b.value - a.value
+      )
+    : slices;
 
   return (
     <div
@@ -782,58 +795,62 @@ export const Ring = ({
           padding: 0,
         }}
       >
-        {slices.map((slice, i) => (
-          <li key={slice.name}>
-            <button
-              aria-pressed={onPick ? picked === slice.name : undefined}
-              onBlur={() => setActive(null)}
-              onClick={onPick ? () => onPick(slice) : undefined}
-              onFocus={() => setActive(i)}
-              onPointerEnter={() => setActive(i)}
-              onPointerLeave={() => setActive(null)}
-              style={{
-                alignItems: "center",
-                background:
-                  picked === slice.name
-                    ? "var(--theme-elevation-100)"
-                    : active === i
-                      ? "var(--theme-elevation-50)"
-                      : "none",
-                border: "none",
-                borderRadius: 6,
-                color: TEXT,
-                cursor: onPick ? "pointer" : "default",
-                display: "flex",
-                font: "inherit",
-                fontSize: 13,
-                gap: 8,
-                padding: "4px 6px",
-                textAlign: "left",
-                width: "100%",
-              }}
-              type="button"
-            >
-              <Key color={slice.color}>{slice.name}</Key>
-              <span style={{ flex: 1 }} />
-              <strong
-                style={{ color: INK, fontVariantNumeric: "tabular-nums" }}
-              >
-                {fmt(slice.value)}
-              </strong>
-              <span
+        {legend.map((slice) => {
+          // The part's place in the ring – what pointing at it lights up.
+          const i = slices.indexOf(slice);
+          return (
+            <li key={slice.name}>
+              <button
+                aria-pressed={onPick ? picked === slice.name : undefined}
+                onBlur={() => setActive(null)}
+                onClick={onPick ? () => onPick(slice) : undefined}
+                onFocus={() => setActive(i)}
+                onPointerEnter={() => setActive(i)}
+                onPointerLeave={() => setActive(null)}
                 style={{
-                  color: MUTED,
-                  fontSize: 12,
-                  fontVariantNumeric: "tabular-nums",
-                  minWidth: 40,
-                  textAlign: "right",
+                  alignItems: "center",
+                  background:
+                    picked === slice.name
+                      ? "var(--theme-elevation-100)"
+                      : active === i
+                        ? "var(--theme-elevation-50)"
+                        : "none",
+                  border: "none",
+                  borderRadius: 6,
+                  color: TEXT,
+                  cursor: onPick ? "pointer" : "default",
+                  display: "flex",
+                  font: "inherit",
+                  fontSize: 13,
+                  gap: 8,
+                  padding: "4px 6px",
+                  textAlign: "left",
+                  width: "100%",
                 }}
+                type="button"
               >
-                {pct(slice.value, total)}
-              </span>
-            </button>
-          </li>
-        ))}
+                <Key color={slice.color}>{slice.name}</Key>
+                <span style={{ flex: 1 }} />
+                <strong
+                  style={{ color: INK, fontVariantNumeric: "tabular-nums" }}
+                >
+                  {fmt(slice.value)}
+                </strong>
+                <span
+                  style={{
+                    color: MUTED,
+                    fontSize: 12,
+                    fontVariantNumeric: "tabular-nums",
+                    minWidth: 40,
+                    textAlign: "right",
+                  }}
+                >
+                  {pct(slice.value, total)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

@@ -858,10 +858,15 @@ html:has(.stats-viz__dialog[open]) {
   max-width: min(55%, 260px);
   padding: 0 14px 0 8px;
 
-  span {
+  > span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  // What the page below is – “Cookie”, “Account” – quieter than its name.
+  .stats-viz__dialog-back-kind {
+    color: var(--theme-elevation-500);
   }
 
   // With the way back, the name in the bar waits on the right of it.
@@ -964,7 +969,11 @@ html:has(.stats-viz__dialog[open]) {
 }
 
 // A profile's key numbers (parts.tsx `Figures`): one strip, hairlines
-// between – on a phone it wraps, every row filled.
+// between – where it is narrow three to a row, every row filled.
+.stats-viz__figures-box {
+  container-type: inline-size;
+}
+
 .stats-viz__figures {
   border: 1px solid var(--theme-elevation-100);
   border-radius: 12px;
@@ -977,7 +986,7 @@ html:has(.stats-viz__dialog[open]) {
     border-left: 1px solid var(--theme-elevation-100);
     border-top: 1px solid var(--theme-elevation-100);
     display: flex;
-    flex: 1 1 96px;
+    flex: 1 1 30%;
     flex-direction: column-reverse;
     gap: 2px;
     // Under the strip's own edge – only the lines between show.
@@ -998,6 +1007,12 @@ html:has(.stats-viz__dialog[open]) {
     font-weight: 650;
     line-height: 1.15;
     margin: 0;
+  }
+}
+
+@container (min-width: 560px) {
+  .stats-viz__figures > div {
+    flex-basis: 0;
   }
 }
 
@@ -1243,7 +1258,7 @@ html:has(.stats-viz__dialog[open]) {
 }
 
 // Inside a profile: no frame and no height of its own – the profile
-// scrolls, not a list inside it; the day headings stay below its bar.
+// scrolls, not a list inside it.
 .stats-viz__visit-list--within {
   border: none;
   border-radius: 0;
@@ -1251,8 +1266,9 @@ html:has(.stats-viz__dialog[open]) {
   max-height: none;
   overflow: visible;
 
+  // In a list that doesn't scroll itself they would all stick at once.
   .stats-viz__visit-day {
-    top: 60px;
+    position: static;
   }
 }
 
@@ -1359,6 +1375,11 @@ html:has(.stats-viz__dialog[open]) {
     font-weight: 600;
     margin: 0;
     overflow-wrap: anywhere;
+  }
+
+  // An odd one out at the end takes the whole row – no step in the lines.
+  &:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 

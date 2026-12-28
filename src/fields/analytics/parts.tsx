@@ -80,17 +80,19 @@ export const Badge = ({
 
 /**
  * A profile's key numbers in one strip – the number large, what it counts
- * below; on a narrow screen the strip wraps into rows.
+ * below; where the strip is narrow, three to a row (custom.scss).
  */
 export const Figures = ({ items }: { items: [string, string][] }) => (
-  <dl className="stats-viz__figures">
-    {items.map(([label, value]) => (
-      <div key={label}>
-        <dt>{label}</dt>
-        <dd>{value}</dd>
-      </div>
-    ))}
-  </dl>
+  <div className="stats-viz__figures-box">
+    <dl className="stats-viz__figures">
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
 );
 
 /** “1 account”, “3 accounts”. */

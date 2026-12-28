@@ -120,11 +120,14 @@ export const Overlay = ({
           <button
             className="stats-viz__dialog-back"
             onClick={back.go}
-            title={`Back to ${back.label}`}
+            title={`Back to ${back.kind.toLowerCase()} ${back.label}`}
             type="button"
           >
             <ChevronLeft aria-hidden="true" size={18} strokeWidth={2} />
-            <span>{back.label}</span>
+            <span>
+              <span className="stats-viz__dialog-back-kind">{back.kind}</span>{" "}
+              {back.label}
+            </span>
           </button>
         )}
         <span aria-hidden="true" className="stats-viz__dialog-title">

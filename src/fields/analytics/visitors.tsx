@@ -37,6 +37,7 @@ const FilterRing = ({
   slices,
   filter,
   picked,
+  ranked = false,
 }: {
   title: string;
   /** The first column of the table – “System”. */
@@ -44,6 +45,8 @@ const FilterRing = ({
   slices: Slice[];
   filter: FilterKey;
   picked: string | null;
+  /** The legend most first (`Ring`). */
+  ranked?: boolean;
 }) => (
   <ChartCard
     table={{
@@ -57,6 +60,7 @@ const FilterRing = ({
         slice.name !== "Other" && toggleFilter(filter, slice.name)
       }
       picked={picked}
+      ranked={ranked}
       slices={slices}
       unit="page views"
     />
@@ -198,6 +202,7 @@ export const AnalyticsVisitors = () => {
             <FilterRing
               filter="os"
               picked={filters.os ?? null}
+              ranked
               slices={systems}
               title="Systems"
               what="System"
@@ -205,6 +210,7 @@ export const AnalyticsVisitors = () => {
             <FilterRing
               filter="browser"
               picked={filters.browser ?? null}
+              ranked
               slices={browsers}
               title="Browsers"
               what="Browser"

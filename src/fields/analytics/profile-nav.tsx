@@ -21,8 +21,8 @@ export type Motion = "open" | "push" | "pop";
 export type Pile = {
   open: (profile: Profile) => void;
   close: () => void;
-  /** The page below – its title, and the way back to it. */
-  back: { label: string; go: () => void } | null;
+  /** The page below – what it is (“Cookie”), its title, the way back. */
+  back: { kind: string; label: string; go: () => void } | null;
   /** Where the page was scrolled to when left – restored on the way back. */
   scroll: number;
   motion: Motion;
@@ -38,6 +38,13 @@ export const usePile = () => useContext(PileContext);
 export const useOpenProfile = () => {
   const pile = useContext(PileContext);
   return pile?.open ?? (() => {});
+};
+
+/** What a profile is, in a word – on the way back to it. */
+export const PROFILE_KIND: Record<Profile["kind"], string> = {
+  cutter: "Cookie",
+  visit: "Visitor",
+  account: "Account",
 };
 
 /** A profile's identity – the same one is never piled twice. */

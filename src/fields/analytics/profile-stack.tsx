@@ -13,6 +13,7 @@ import {
   type Motion,
   type Pile,
   PileContext,
+  PROFILE_KIND,
   type Profile,
   profileId,
 } from "./profile-nav";
@@ -104,7 +105,11 @@ export const ProfileHost = ({ children }: PropsWithChildren) => {
         ...base,
         back:
           depth > 0
-            ? { label: titles.current[depth - 1] ?? "Back", go: back }
+            ? {
+                kind: PROFILE_KIND[pile[depth - 1].profile.kind],
+                label: titles.current[depth - 1] ?? "Back",
+                go: back,
+              }
             : null,
         scroll: top.scroll,
         motion,
