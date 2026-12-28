@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -9,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { pageParts, partLabel } from "../../stats/page-names";
+import { pageParts, partLabel, pathName } from "../../stats/page-names";
 import { Badge, fmt, INK, LINE, MUTED, TEXT } from "./parts";
 
 /**
@@ -668,12 +669,68 @@ export const Meter = ({ part, whole }: { part: number; whole: number }) => (
 
 // ─── Ring: a whole in a few parts ────────────────────────────────────────────
 
-export type Slice = { name: string; value: number; color: string };
+/** A legend line's number and share. */
+const RingNumbers = ({ value, total }: { value: number; total: number }) => (
+  <>
+    <strong style={{ color: INK, fontVariantNumeric: "tabular-nums" }}>
+      {fmt(value)}
+    </strong>
+    <span
+      style={{
+        color: MUTED,
+        fontSize: 12,
+        fontVariantNumeric: "tabular-nums",
+        minWidth: 40,
+        textAlign: "right",
+      }}
+    >
+      {pct(value, total)}
+    </span>
+  </>
+);
+
+/** A name folded into “Other” – `name` null where none was known. */
+export type SlicePart = { name: string | null; value: number };
+
+export type Slice = {
+  name: string;
+  value: number;
+  color: string;
+  /** What “Other” holds, most first – shown on a click. */
+  parts?: SlicePart[];
+};
+
+/** The values not given a part of their own, counted – most first, unknown last. */
+const foldedParts = (values: (string | null)[]): SlicePart[] => {
+  const counts = new Map<string | null, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts]
+    .map(([name, value]) => ({ name, value }))
+    .sort(
+      (a, b) =>
+        Number(a.name === null) - Number(b.name === null) || b.value - a.value
+    );
+};
+
+/** “Unknown” for a part without a name. */
+const partName = (part: SlicePart) => part.name ?? "Unknown";
+
+/** A ring's slices as table rows – with what “Other” holds below it. */
+export const sliceRows = (slices: Slice[]) =>
+  slices.flatMap((slice) => [
+    [slice.name, slice.value],
+    ...(slice.parts ?? []).map((part) => [
+      `${slice.name}: ${partName(part)}`,
+      part.value,
+    ]),
+  ]);
 
 /**
  * A whole in a few parts – the device classes, or the pages in their
- * languages – as a ring with the total in the middle (the part's own, while pointed at), and a
- * legend with every number and share beside it.
+ * languages – as a ring with the total in the middle (the part's own, while
+ * pointed at), and a legend with every number and share beside it. “Other”
+ * opens on a click (in the legend or the ring) and lists what it holds;
+ * with `onPick` those filter too, all but the unknown.
  */
 export const Ring = ({
   slices,
@@ -695,6 +752,12 @@ export const Ring = ({
   ranked?: boolean;
 }) => {
   const [active, setActive] = useState<number | null>(null);
+  // The part of “Other” pointed at – its number in the middle.
+  const [activePart, setActivePart] = useState<SlicePart | null>(null);
+  // Open from the start where the filter is one of the folded names.
+  const [open, setOpen] = useState(() =>
+    slices.some((slice) => slice.parts?.some((part) => part.name === picked))
+  );
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
   const size = 132;
   const stroke = 16;
@@ -709,7 +772,15 @@ export const Ring = ({
     at += length;
     return arc;
   });
-  const shown = active === null ? null : slices[active];
+  const shown = activePart
+    ? { name: partName(activePart), value: activePart.value }
+    : active === null
+      ? null
+      : slices[active];
+  // A click on a part: “Other” opens or closes, the rest filter.
+  const choose = (slice: Slice) =>
+    slice.parts?.length ? setOpen(!open) : onPick?.(slice);
+  const clickable = (slice: Slice) => Boolean(slice.parts?.length || onPick);
   const legend = ranked
     ? [...slices].sort(
         (a, b) =>
@@ -746,11 +817,13 @@ export const Ring = ({
           )}
           {arcs.map((arc, i) =>
             arc.length <= 0 ? null : (
+              // biome-ignore lint/a11y/noStaticElementInteractions: a shortcut – the legend's buttons do the same by keyboard
               <circle
                 cx={size / 2}
                 cy={size / 2}
                 fill="none"
                 key={arc.name}
+                onClick={clickable(arc) ? () => choose(arc) : undefined}
                 onPointerEnter={() => setActive(i)}
                 onPointerLeave={() => setActive(null)}
                 opacity={active === null || active === i ? 1 : 0.35}
@@ -760,6 +833,7 @@ export const Ring = ({
                 strokeDashoffset={-arc.start}
                 strokeWidth={active === i ? stroke + 4 : stroke}
                 style={{
+                  cursor: clickable(arc) ? "pointer" : "default",
                   transition: "opacity 120ms ease, stroke-width 120ms ease",
                 }}
               />
@@ -798,56 +872,97 @@ export const Ring = ({
         {legend.map((slice) => {
           // The part's place in the ring – what pointing at it lights up.
           const i = slices.indexOf(slice);
+          const folds = Boolean(slice.parts?.length);
           return (
             <li key={slice.name}>
               <button
-                aria-pressed={onPick ? picked === slice.name : undefined}
+                aria-expanded={folds ? open : undefined}
+                aria-pressed={
+                  onPick && !folds ? picked === slice.name : undefined
+                }
+                className="stats-viz__ring-key"
+                data-active={active === i || undefined}
+                data-picked={picked === slice.name || undefined}
                 onBlur={() => setActive(null)}
-                onClick={onPick ? () => onPick(slice) : undefined}
+                onClick={clickable(slice) ? () => choose(slice) : undefined}
                 onFocus={() => setActive(i)}
                 onPointerEnter={() => setActive(i)}
                 onPointerLeave={() => setActive(null)}
-                style={{
-                  alignItems: "center",
-                  background:
-                    picked === slice.name
-                      ? "var(--theme-elevation-100)"
-                      : active === i
-                        ? "var(--theme-elevation-50)"
-                        : "none",
-                  border: "none",
-                  borderRadius: 6,
-                  color: TEXT,
-                  cursor: onPick ? "pointer" : "default",
-                  display: "flex",
-                  font: "inherit",
-                  fontSize: 13,
-                  gap: 8,
-                  padding: "4px 6px",
-                  textAlign: "left",
-                  width: "100%",
-                }}
+                style={{ cursor: clickable(slice) ? "pointer" : "default" }}
+                title={
+                  folds
+                    ? open
+                      ? `Hide what “${slice.name}” holds`
+                      : `Show what “${slice.name}” holds`
+                    : undefined
+                }
                 type="button"
               >
-                <Key color={slice.color}>{slice.name}</Key>
+                <Key color={slice.color}>
+                  {slice.name}
+                  {folds && (
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="stats-viz__ring-chevron"
+                      size={14}
+                      strokeWidth={2}
+                    />
+                  )}
+                </Key>
                 <span style={{ flex: 1 }} />
-                <strong
-                  style={{ color: INK, fontVariantNumeric: "tabular-nums" }}
-                >
-                  {fmt(slice.value)}
-                </strong>
-                <span
-                  style={{
-                    color: MUTED,
-                    fontSize: 12,
-                    fontVariantNumeric: "tabular-nums",
-                    minWidth: 40,
-                    textAlign: "right",
-                  }}
-                >
-                  {pct(slice.value, total)}
-                </span>
+                <RingNumbers total={total} value={slice.value} />
               </button>
+              {folds && open && (
+                <ul className="stats-viz__ring-parts">
+                  {slice.parts?.map((part) => {
+                    const name = partName(part);
+                    const point = (on: boolean) => {
+                      setActive(on ? i : null);
+                      setActivePart(on ? part : null);
+                    };
+                    // Not a filter where there is nothing to filter by (no
+                    // name) or the ring does not filter at all – still a
+                    // button, so its number shows in the middle by keyboard.
+                    const pickable = Boolean(onPick && part.name);
+                    return (
+                      <li key={name}>
+                        <button
+                          aria-pressed={
+                            pickable ? picked === part.name : undefined
+                          }
+                          className="stats-viz__ring-key"
+                          data-picked={
+                            (pickable && picked === part.name) || undefined
+                          }
+                          onBlur={() => point(false)}
+                          onClick={
+                            pickable
+                              ? () =>
+                                  onPick?.({
+                                    name: part.name ?? name,
+                                    value: part.value,
+                                    color: slice.color,
+                                  })
+                              : undefined
+                          }
+                          onFocus={() => point(true)}
+                          onPointerEnter={() => point(true)}
+                          onPointerLeave={() => point(false)}
+                          style={{ cursor: pickable ? "pointer" : "default" }}
+                          title={pickable ? `Only ${name}` : undefined}
+                          type="button"
+                        >
+                          <span className="stats-viz__ring-part-name">
+                            {name}
+                          </span>
+                          <span style={{ flex: 1 }} />
+                          <RingNumbers total={total} value={part.value} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </li>
           );
         })}
@@ -867,11 +982,15 @@ const CLASS_COLORS: Record<string, string> = {
  * Counts by device class as ring slices – desktop, mobile, tablet in fixed
  * colors, anything else folded into “Other”.
  */
-export const deviceSlices = (classes: (string | null | undefined)[]) => {
+export const deviceSlices = (
+  classes: (string | null | undefined)[]
+): Slice[] => {
   const counts = new Map<string, number>();
+  const folded: (string | null)[] = [];
   for (const value of classes) {
     const key = value && value in CLASS_COLORS ? value : "Other";
     counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (key === "Other") folded.push(value || null);
   }
   return [...Object.keys(CLASS_COLORS), "Other"]
     .filter((name) => counts.has(name))
@@ -879,6 +998,7 @@ export const deviceSlices = (classes: (string | null | undefined)[]) => {
       name,
       value: counts.get(name) ?? 0,
       color: CLASS_COLORS[name] ?? "var(--viz-other)",
+      ...(name === "Other" && { parts: foldedParts(folded) }),
     }));
 };
 
@@ -894,9 +1014,11 @@ const fixedSlices = (
   order: readonly string[]
 ): Slice[] => {
   const counts = new Map<string, number>();
+  const folded: (string | null)[] = [];
   for (const value of names) {
     const key = value && order.includes(value) ? value : "Other";
     counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (key === "Other") folded.push(value || null);
   }
   return [...order, "Other"]
     .filter((name) => counts.has(name))
@@ -906,6 +1028,7 @@ const fixedSlices = (
         name,
         value: counts.get(name) ?? 0,
         color: slot < 0 ? "var(--viz-other)" : `var(--viz-${slot + 1})`,
+        ...(slot < 0 && { parts: foldedParts(folded) }),
       };
     });
 };
@@ -934,7 +1057,8 @@ const PAGE_COLORS: Record<string, [string, string]> = {
 
 /**
  * Page views as ring slices – a slice per page and language (stats/page-names.ts
- * `pageParts`), in fixed colors; paths of no page folded into “Other”.
+ * `pageParts`), in fixed colors; paths of no page folded into “Other”, which
+ * lists them.
  */
 export const pageSlices = (paths: (string | null | undefined)[]): Slice[] =>
   pageParts(paths).map((part) => ({
@@ -943,6 +1067,13 @@ export const pageSlices = (paths: (string | null | undefined)[]): Slice[] =>
     color:
       (part.page && PAGE_COLORS[part.page]?.[part.locale === "en" ? 1 : 0]) ||
       "var(--viz-other)",
+    ...(!part.page && {
+      parts: foldedParts(
+        paths
+          .filter((path) => !path || !pathName(path))
+          .map((path) => path || null)
+      ),
+    }),
   }));
 
 // ─── Bars: a ranking, optionally against before ──────────────────────────────

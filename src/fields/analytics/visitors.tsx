@@ -15,6 +15,7 @@ import {
   pageSlices,
   Ring,
   type Slice,
+  sliceRows,
   systemSlices,
 } from "./charts";
 import {
@@ -30,7 +31,10 @@ import { ProfileHost } from "./profile-stack";
 import { sourceIcon } from "./source-icons";
 import { VisitBrowser } from "./visit-browser";
 
-/** A ring of page views whose parts filter – all but “Other”. */
+/**
+ * A ring of page views whose parts filter – “Other” opens instead, and what
+ * it holds filters (`Ring`).
+ */
 const FilterRing = ({
   title,
   what,
@@ -49,10 +53,7 @@ const FilterRing = ({
   ranked?: boolean;
 }) => (
   <ChartCard
-    table={{
-      head: [what, "Page views"],
-      rows: slices.map((slice) => [slice.name, slice.value]),
-    }}
+    table={{ head: [what, "Page views"], rows: sliceRows(slices) }}
     title={title}
   >
     <Ring
@@ -180,10 +181,7 @@ export const AnalyticsVisitors = () => {
         <>
           <div className="stats-viz__grid">
             <ChartCard
-              table={{
-                head: ["Page", "Page views"],
-                rows: pages.map((slice) => [slice.name, slice.value]),
-              }}
+              table={{ head: ["Page", "Page views"], rows: sliceRows(pages) }}
               title="Pages"
             >
               <Ring slices={pages} unit="page views" />

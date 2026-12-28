@@ -671,7 +671,9 @@ html[data-theme="dark"] .stats-viz {
 // the middle, on the phone a sheet from the bottom. The dialog itself
 // scrolls – and only it: the page behind stands still while one is open
 // (a native dialog blocks clicks behind it, not scrolling).
-html:has(.stats-viz__dialog[open]) {
+// Only the body: Payload scrolls the page through it – hiding the html's
+// overflow instead would throw the page back to its top.
+body:has(.stats-viz__dialog[open]) {
   overflow: hidden;
 }
 
@@ -1067,6 +1069,58 @@ html:has(.stats-viz__dialog[open]) {
   border-top: 1px solid var(--theme-elevation-100);
   margin-top: 24px;
   padding-top: 20px;
+}
+
+// A ring's legend line (charts.tsx `Ring`) – pointed at, or filtered by.
+.stats-viz__ring-key {
+  align-items: center;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--theme-elevation-800);
+  display: flex;
+  font: inherit;
+  font-size: 13px;
+  gap: 8px;
+  padding: 4px 6px;
+  text-align: left;
+  width: 100%;
+
+  &[data-active] {
+    background: var(--theme-elevation-50);
+  }
+
+  &[data-picked] {
+    background: var(--theme-elevation-100);
+  }
+}
+
+.stats-viz__ring-chevron {
+  color: var(--theme-elevation-500);
+  transition: transform 160ms ease;
+
+  [aria-expanded="true"] > span > & {
+    transform: rotate(180deg);
+  }
+}
+
+// What “Other” holds: below it, hung from a hairline under its dot.
+.stats-viz__ring-parts {
+  border-left: 1px solid var(--theme-elevation-150);
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  margin: 2px 0 6px 9.5px;
+  padding: 0 0 0 8px;
+
+  .stats-viz__ring-key {
+    font-size: 12.5px;
+    padding-block: 3px;
+  }
+}
+
+.stats-viz__ring-part-name {
+  overflow-wrap: anywhere;
 }
 
 // A cutter's picture in a square (cutter-thumb.tsx): it fills it – the
